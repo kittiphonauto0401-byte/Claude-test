@@ -44,11 +44,11 @@
       profile: "โปรไฟล์", userId: "รหัสผู้ใช้", views: "ยอดเข้าชม", viewsSr: " ครั้ง ยอดเข้าชมโปรไฟล์", verified: "ยืนยันแล้ว",
       location: "ที่อยู่", localTime: "เวลาท้องถิ่น", localTimeSr: "เวลาท้องถิ่น ",
       sections: "ส่วนต่างๆ", tabLinks: "ลิงก์", tabProjects: "โปรเจกต์", tabAbout: "เกี่ยวกับ", skills: "ทักษะ", facts: "เรื่องสนุก",
-      madeWith: "ทำด้วย", love: "ความรัก", discord: "สถานะ Discord", github: "GitHub",
+      footLine: "พิมพ์เองทีละบรรทัด", discord: "สถานะ Discord", github: "GitHub",
       player: "เครื่องเล่นเพลง", play: "เล่น", pause: "หยุด", mute: "ปิดเสียง", unmute: "เปิดเสียง", volume: "ระดับเสียง",
       prevTrack: "เพลงก่อนหน้า", nextTrack: "เพลงถัดไป", collapse: "ย่อเครื่องเล่น", openPlayer: "เปิดเครื่องเล่นเพลง", statePlaying: "กำลังเล่น", statePaused: "หยุดอยู่",
       flip: "พลิก", flipToBack: "พลิกบัตรไปดูด้านหลัง", flipToFront: "พลิกบัตรกลับมาด้านหน้า", badgeBack: "ด้านหลังบัตร",
-      ret: "หากพบ กรุณาส่งคืนที่", save: "บันทึกรายชื่อติดต่อ", qr: "คิวอาร์โค้ดของหน้านี้",
+      ret: "หากพบ กรุณาส่งคืนที่", save: "บันทึกรายชื่อติดต่อ", sig: "ลายมือชื่อผู้ถือบัตร", qr: "คิวอาร์โค้ดของหน้านี้",
       fine1: "ห้ามโอนหรือแลกเปลี่ยน", fine2: "เข้าได้หนึ่งคนต่อหนึ่งหน้า", fine3: "ขาดบรรยากาศดีๆ บัตรเป็นโมฆะ",
       langBtn: "TH EN: สลับเป็นภาษาอังกฤษ", langSet: "เปลี่ยนเป็นภาษาไทยแล้ว",
       copied: "คัดลอกลิงก์แล้ว ✓", copyFail: "คัดลอกไม่สำเร็จ", saved: "ดาวน์โหลดไฟล์รายชื่อติดต่อแล้ว ✓",
@@ -64,11 +64,11 @@
       profile: "Profile", userId: "User ID", views: "Profile views", viewsSr: " profile views", verified: "Verified",
       location: "Location", localTime: "Local time", localTimeSr: "Local time ",
       sections: "Sections", tabLinks: "Links", tabProjects: "Projects", tabAbout: "About", skills: "Skills", facts: "Fun facts",
-      madeWith: "made with", love: "love", discord: "Discord status", github: "GitHub",
+      footLine: "typed out by hand", discord: "Discord status", github: "GitHub",
       player: "Music player", play: "Play", pause: "Pause", mute: "Mute", unmute: "Unmute", volume: "Volume",
       prevTrack: "Previous track", nextTrack: "Next track", collapse: "Collapse player", openPlayer: "Open music player", statePlaying: "playing", statePaused: "paused",
       flip: "Flip", flipToBack: "Flip the badge to see the back", flipToFront: "Flip the badge back to the front", badgeBack: "Back of badge",
-      ret: "IF FOUND, PLEASE RETURN TO", save: "Save contact", qr: "QR code for this page",
+      ret: "IF FOUND, PLEASE RETURN TO", save: "Save contact", sig: "AUTHORIZED SIGNATURE", qr: "QR code for this page",
       fine1: "Not transferable.", fine2: "Admits one visitor to one page.", fine3: "Void without good vibes.",
       langBtn: "TH EN: switch to Thai", langSet: "Switched to English",
       copied: "Link copied ✓", copyFail: "Couldn't copy", saved: "Contact file downloaded ✓",
@@ -146,10 +146,16 @@
 
   const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 
-  const graphemes = (s) =>
-    typeof Intl !== "undefined" && Intl.Segmenter
-      ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s), (x) => x.segment)
-      : Array.from(s);
+  // Intl.Segmenter: Safari 14.1+, Firefox 125+ — ตัวเก่าใช้ regex แทน (ตัวอักษร + เครื่องหมายผสม เช่น สระ/วรรณยุกต์ไทย, ZWJ ของ emoji)
+  let graphemeRe = null;
+  try { graphemeRe = new RegExp("(?:\\P{M}\\p{M}*|\\p{M}+)(?:\\u200d\\P{M}\\p{M}*)*", "gu"); } catch { /* ไม่รองรับ \p{} → Array.from */ }
+  const graphemes = (s) => {
+    s = String(s);
+    if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+      try { return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s), (x) => x.segment); } catch { /* fall through */ }
+    }
+    return (graphemeRe && s.match(graphemeRe)) || Array.from(s);
+  };
 
   function countUp(node, to, ms = 1200, suffix = "") {
     const fmt = (v) => Math.round(v).toLocaleString() + suffix;
@@ -187,8 +193,25 @@
     prev: '<path d="M18.5 5.6v12.8L9 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="5" y="5.4" width="2.6" height="13.2" rx="1" fill="currentColor" stroke="none"/>',
     next: '<path d="M5.5 5.6v12.8L15 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="16.4" y="5.4" width="2.6" height="13.2" rx="1" fill="currentColor" stroke="none"/>',
     down: '<path d="m6 9.5 6 6 6-6"/>',
+    laptop: '<rect x="4.5" y="5" width="15" height="10.5" rx="1.8"/><path d="M2.5 19.5h19"/>',
+    gamepad: '<path d="M7.2 7.5h9.6a4.6 4.6 0 0 1 4.5 5.5l-.6 3a2.4 2.4 0 0 1-4 1.3L14 15.5h-4l-3.7 1.8a2.4 2.4 0 0 1-4-1.3l-.6-3a4.6 4.6 0 0 1 4.5-5.5z"/><path d="M8 10.2v3.2M6.4 11.8h3.2"/><circle cx="15.4" cy="11" r=".7" fill="currentColor"/><circle cx="17.6" cy="13" r=".7" fill="currentColor"/>',
+    moon: '<path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6z"/>',
+    coffee: '<path d="M4.5 9.5h12v6a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z"/><path d="M16.5 10.8h1.4a2.4 2.4 0 0 1 0 4.8h-1.4"/><path d="M8.3 3.5c-.8 1 .8 1.8 0 3M12.3 3.5c-.8 1 .8 1.8 0 3"/>',
+    bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
+    rocket: '<path d="M12 2.5c3.5 2 5 5.5 4.5 10l-2.2 2.3H9.7L7.5 12.5C7 8 8.5 4.5 12 2.5z"/><circle cx="12" cy="9.5" r="1.6"/><path d="M7.7 13.5 5 16.5l3 .3M16.3 13.5l2.7 3-3 .3M10.5 18.5 12 21.5l1.5-3"/>',
+    mailbox: '<path d="M3.5 19v-8a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v8z"/><path d="M13.5 6.5V19M6.8 11h3.2M17.3 3v3.5h2"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
+    bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.6V8M2.5 12.5v3M21.5 12.5v3"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/><path d="M9.6 16.3h4.8"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4" height="6.5" rx="1.6"/>',
+    flask: '<path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6"/><path d="M7.8 15h8.4"/>',
+    folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    code: '<path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/>',
+    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    camera: '<path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
+    book: '<path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h13v15H6a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M4.5 20.5v-15M8.5 8h6"/>',
     verified: '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.8 12.4 2.9 2.9 5.6-6" stroke="#fff" stroke-width="2.2"/>',
   };
+  const UI_HAS = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(UI, name);
   const SVGNS = "http://www.w3.org/2000/svg";
   const svgNode = (cls, attrs) => {
     const n = document.createElementNS(SVGNS, "svg");
@@ -199,7 +222,7 @@
   // ไอคอน UI: ประกอบจากแผนที่ค่าคงที่ UI เท่านั้น (ข้อมูลจากภายนอกไม่มีทางเข้า innerHTML)
   function icon(name) {
     const n = svgNode("i", { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" });
-    n.innerHTML = UI[name] || UI.link;
+    n.innerHTML = UI_HAS(name) ? UI[name] : UI.link;
     return n;
   }
   // ไอคอนแบรนด์: path d จาก icons.js (ค่าคงที่) ใส่ผ่าน setAttribute
@@ -211,6 +234,13 @@
     return n;
   }
   $$("[data-icon]").forEach((n) => n.replaceChildren(icon(n.dataset.icon)));
+  // config: icon: "ชื่อ" (วาดเป็น SVG เส้น) มาก่อน; ถ้าไม่มีใช้ emoji: "🚀" (ข้อความล้วน); ไม่มีทั้งคู่ = ไอคอนสำรอง
+  function glyph(item, fallback) {
+    const ic = item && item.icon, em = item && item.emoji;
+    if (UI_HAS(ic)) return icon(ic);
+    if (em) return document.createTextNode(String(em));
+    return icon(fallback);
+  }
 
   /* ---------------------------------------------------------
      Themes
@@ -412,7 +442,7 @@
     // badges: สติกเกอร์ไม่ใช่ปุ่ม → ไม่เป็น tab stop; ชื่อสำหรับโปรแกรมอ่านจออยู่ที่ role=img
     const badges = $("#badges");
     badges.replaceChildren(...(P.badges || []).map((b) =>
-      el("li", { class: "tip", "data-tip": tx(b.label) }, el("span", { role: "img", "aria-label": tx(b.label), text: b.emoji || "" }))));
+      el("li", { class: "tip", "data-tip": tx(b.label) }, el("span", { class: "stk", role: "img", "aria-label": tx(b.label) }, glyph(b, "star")))));
     badges.hidden = !badges.children.length;
 
     // meta
@@ -435,7 +465,7 @@
     const links = $("#links");
     links.replaceChildren(...(P.links || []).map((l) =>
       el("a", { class: "link", ...linkAttrs(l.url) },
-        el("span", { class: "em", text: l.emoji || "🔗" }),
+        el("span", { class: "em" }, glyph(l, "link")),
         el("span", {}, el("b", { text: tx(l.title) }), el("small", { text: tx(l.desc) })),
         el("span", { class: "arrow ico" }, icon("arrow")))));
 
@@ -446,7 +476,7 @@
       (pr.tags || []).forEach((x) => tags.append(el("li", { text: tx(x) })));
       const meta = el("ul", { class: "p-meta", "aria-label": "GitHub", lang: "en" });
       const a = el("a", { class: "project", ...linkAttrs(pr.url) },
-        el("span", { class: "em", text: pr.emoji || "📁" }),
+        el("span", { class: "em" }, glyph(pr, "folder")),
         el("span", {}, el("b", { text: tx(pr.title) }), el("small", { text: tx(pr.desc) }), tags.children.length ? tags : "", meta),
         el("span", { class: "arrow ico" }, icon("arrow")));
       if (REPO_RE.test(pr.repo || "")) { a.dataset.repo = pr.repo; fillRepoMeta(a, gh.repos[pr.repo]); }
@@ -468,7 +498,7 @@
     $("#skills").replaceChildren(...skills.map((x) => el("li", { text: tx(x) })));
     $("#skillsSec").hidden = !skills.length;
     $("#facts").replaceChildren(...facts.map((f) =>
-      el("li", {}, el("span", { class: "em", text: f.emoji || "✨" }), el("span", { text: tx(f.text) }))));
+      el("li", {}, el("span", { class: "em" }, glyph(f, "star")), el("span", { text: tx(f.text) }))));
     $("#factsSec").hidden = !facts.length;
     renderGhRow();
 
@@ -790,7 +820,38 @@
     return /^https?:\/\//i.test(u) ? u : location.href.split("#")[0].split("?")[0];
   };
 
-  // QR จริงจาก vendor/qrcode-generator.js (MIT) → วาดเป็นโหนด <rect> (รวมโมดูลมืดที่ติดกันในแถวเดียวเป็นแท่งเดียว)
+  /* QR จริงจาก vendor/qrcode-generator.js (MIT) — โหลดตอนจำเป็นเท่านั้น (ประหยัด ~56 KB ตอนเปิดหน้า):
+     prefetch ตอนเบราว์เซอร์ว่างหลังเข้าหน้า + โหลดทันทีที่พลิกบัตรครั้งแรก; โหลดไม่ได้ = โชว์ URL เป็นตัวอักษรแทน (ไม่พังเลย์เอาต์)
+     วาดเป็นโหนด <rect> (รวมโมดูลมืดที่ติดกันในแถวเดียวเป็นแท่งเดียว) */
+  const QR_SRC = "vendor/qrcode-generator.js";
+  let qrDone = false, qrTries = 0, qrWait = null;
+  function loadQrLib() {
+    if (window.qrcode) return Promise.resolve(true);
+    if (qrWait) return qrWait;
+    if (qrTries >= 2) return Promise.resolve(false);           // ลองซ้ำได้อีกครั้งตอนพลิกครั้งถัดไป แล้วเลิก (ไม่ยิงซ้ำรัว)
+    qrTries++;
+    qrWait = new Promise((resolve) => {
+      const sc = document.createElement("script");
+      sc.src = QR_SRC; sc.async = true;
+      sc.onload = () => { qrWait = null; resolve(!!window.qrcode); };
+      sc.onerror = () => { qrWait = null; sc.remove(); resolve(false); };
+      document.head.append(sc);
+    });
+    return qrWait;
+  }
+  function ensureQr() {
+    if (qrDone || OG) return;
+    loadQrLib().then((ok) => { if (qrDone) return; if (ok) { buildQr(); } else $(".qr-box").classList.add("fail"); });
+  }
+  function prefetchQr() {
+    if (qrDone || OG) return;
+    const c = navigator.connection;
+    if (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ""))) return;   // โหมดประหยัดข้อมูล: รอจนพลิกจริง
+    const go = () => ensureQr();
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(go, { timeout: 4000 });
+    else setTimeout(go, 1800);
+  }
+
   function buildQr() {
     const svg = $("#qr"), box = $(".qr-box"), url = siteUrl();
     svg.replaceChildren();
@@ -819,15 +880,22 @@
           c = e;
         }
       }
-      $("#qrCap").textContent = url.replace(/^https?:\/\//i, "");
-      box.hidden = false;
-    } catch { box.hidden = true; }                           // ไม่มีไลบรารี/ข้อมูลยาวเกิน → ซ่อน QR (ปุ่มบันทึกรายชื่อยังใช้ได้)
+      qrDone = true;
+      box.classList.remove("fail");
+    } catch { box.classList.add("fail"); }                    // ข้อมูลยาวเกิน/ไลบรารีเสีย → โชว์ URL เป็นตัวอักษร (ปุ่มบันทึกรายชื่อยังใช้ได้)
   }
 
+  // URL ที่โชว์ใต้ QR: ตัด protocol และ index.html ท้ายสุด (ตัวเต็มอยู่ใน title และ aria-label ของ QR)
+  const shortUrl = (u) => u.replace(/^https?:\/\//i, "").replace(/index\.html$/i, "");
+
   function renderBack() {
+    const url = siteUrl(), cap = $("#qrCap");
     $("#retName").textContent = "@" + handleOf();
+    $("#sigInk").textContent = ownerName();
     $("#fine").replaceChildren(...["fine1", "fine2", "fine3"].map((k) => el("li", { text: t(k) })));
-    $("#qr").setAttribute("aria-label", t("qr") + ": " + siteUrl());
+    $("#qr").setAttribute("aria-label", t("qr") + ": " + url);
+    cap.textContent = shortUrl(url);
+    cap.title = url;
   }
 
   /* vCard 3.0: ชื่อ, ชื่อเล่น (= handle), ตำแหน่ง, อีเมล/โทรจากลิงก์ mailto:/tel:, URL ของหน้านี้, โซเชียลทุกอันที่เป็น http(s) เป็นฟิลด์ URL พร้อมป้ายชื่อ
@@ -894,6 +962,7 @@
       const hadFocus = hidden.contains(document.activeElement);
       fl.classList.toggle("flipped", on);
       face(hidden, false); face(shown, true);
+      if (on) ensureQr();
       if (hadFocus) (on ? bB : bF).focus({ preventScroll: true });     // โฟกัสไม่หลุดหายไปกับด้านที่ซ่อน
       dir = -dir; badge.kick(dir * 70);                                // บัตรแกว่งเล็กน้อยตอนพลิก
     }
@@ -979,6 +1048,7 @@
 
     init() {
       const AC = window.AudioContext || window.webkitAudioContext;
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* Safari 16.4+: เล่นได้แม้เปิดสวิตช์เงียบ */ }
       const ctx = (this.ctx = new AC());
       this.master = ctx.createGain(); this.master.gain.value = 0;
       this.bus = ctx.createGain(); this.bus.gain.value = 0.9;
@@ -1729,6 +1799,7 @@
     setTimeout(showViews, 700);
     if (tabsCtl && tabsCtl.current().id === "panel-about") animateStats();
     presence && presence.start();
+    prefetchQr();
     loadProjectStats();
     loadGithubUser();
     await playPromise;
@@ -1755,7 +1826,6 @@
     applyI18n();
     renderContent();
     renderBack();
-    buildQr();
     setupBackground();
     setupThemePicker();
     tabsCtl = setupTabs();

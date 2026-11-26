@@ -134,6 +134,10 @@
                 <div class="mag" aria-hidden="true"></div>
                 <p class="ret-lbl lbl" id="retLbl" data-i18n="ret">IF FOUND, PLEASE RETURN TO</p>
                 <p class="ret-name" id="retName"></p>
+                <div class="sig">
+                  <span class="sig-lbl lbl" data-i18n="sig">AUTHORIZED SIGNATURE</span>
+                  <span class="sig-pad" aria-hidden="true"><span class="sig-ink" id="sigInk"></span></span>
+                </div>
                 <div class="back-row">
                   <figure class="qr-box">
                     <svg id="qr" class="qr" role="img" aria-label="QR code" preserveAspectRatio="xMidYMid meet"></svg>
@@ -189,7 +193,7 @@
             </section>
           </div>
 
-          <footer class="foot mono">© <span id="year"></span> <span id="footName"></span> · <span data-i18n="madeWith">made with</span> <span class="heart" aria-label="love" role="img" data-i18n-aria="love">♥</span></footer>
+          <footer class="foot mono">© <span id="year"></span> <span id="footName"></span> · <span data-i18n="footLine">typed out by hand</span></footer>
         </div>
 
         <!-- ===== Music player: cassette (เดสก์ท็อป: sticky ใต้กระดาษ / มือถือ: แถบ fixed ล่างจอ) ===== -->
@@ -234,7 +238,7 @@
 
   <script src="icons.js"></script>
   <script src="config.js"></script>
-  <script src="vendor/qrcode-generator.js"></script>
+  <!-- vendor/qrcode-generator.js โหลดตอนจำเป็น (ตอนว่างหลังเข้าหน้า / ตอนพลิกบัตรครั้งแรก) — ดู loadQrLib() ใน script.js -->
   <script src="script.js"></script>
 </body>
 </html>

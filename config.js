@@ -30,23 +30,27 @@ window.PROFILE = {
   /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) — เว้นว่างทั้งอาร์เรย์ (bio: []) = ซ่อนแถบนี้
      เป็นอาร์เรย์ของสตริง/{th,en} หรือแยกภาษาทั้งอาร์เรย์: bio: { th: [...], en: [...] } ก็ได้ */
   bio: [
-    { th: "สวัสดี ยินดีที่ได้รู้จัก 👋", en: "Hi, nice to meet you 👋" },
+    { th: "สวัสดี ยินดีที่ได้รู้จัก", en: "Hi, nice to meet you" },
     { th: "นักพัฒนาที่ชอบสร้างอะไรเท่ๆ", en: "a developer who likes building cool things" },
-    "coffee → code → repeat",
-    "night owl 🌙",
+    { th: "โปรดติดบัตรไว้ให้เห็นตลอดเวลา", en: "please keep this pass visible at all times" },
   ],
 
   location: "Thailand",
   timezone: "Asia/Bangkok",       // ใช้แสดงนาฬิกาสด (IANA timezone)
   pronouns: "",                   // เช่น "he/him" — เว้นว่างถ้าไม่แสดง
 
-  /* ---------- แบดจ์ = สติกเกอร์ไดคัทที่แปะขอบล่างบัตร (เอาเมาส์ชี้เพื่อดูคำอธิบาย) ---------- */
+  /* ---------- ไอคอนวาดเส้น (ใช้กับ badges / links / projects / about.facts ผ่านคีย์ icon: "ชื่อ") ----------
+     ชื่อที่ใช้ได้: laptop gamepad moon coffee bolt rocket mailbox mail globe bot headphones flask folder
+                  code music camera book star repo link pin user cal people
+     ถ้าอยากใช้ emoji แทน ก็เขียน emoji: "🚀" ได้เหมือนเดิม (icon: มาก่อนถ้าใส่ทั้งคู่; ไม่ใส่ทั้งคู่ = ไอคอนสำรอง) */
+
+  /* ---------- แบดจ์ = สติกเกอร์ไวนิลไดคัทที่แปะขอบล่างบัตร (เอาเมาส์ชี้เพื่อดูคำอธิบาย) ---------- */
   badges: [
-    { emoji: "💻", label: { th: "นักพัฒนา", en: "Developer" } },
-    { emoji: "🎮", label: { th: "เกมเมอร์", en: "Gamer" } },
-    { emoji: "🌙", label: { th: "นกฮูกยามดึก", en: "Night owl" } },
-    { emoji: "☕", label: { th: "ติดกาแฟ", en: "Coffee addict" } },
-    { emoji: "⚡", label: { th: "เรียนรู้ไว", en: "Fast learner" } },
+    { icon: "laptop", label: { th: "นักพัฒนา", en: "Developer" } },
+    { icon: "gamepad", label: { th: "เกมเมอร์", en: "Gamer" } },
+    { icon: "moon", label: { th: "นกฮูกยามดึก", en: "Night owl" } },
+    { icon: "coffee", label: { th: "ติดกาแฟ", en: "Coffee addict" } },
+    { icon: "bolt", label: { th: "เรียนรู้ไว", en: "Fast learner" } },
   ],
 
   /* ---------- ไอคอนโซเชียล ----------
@@ -66,21 +70,21 @@ window.PROFILE = {
 
   /* ---------- ลิงก์ปุ่มกว้าง (แท็บ Links) ---------- */
   links: [
-    { emoji: "🚀", title: { th: "ผลงานของฉัน", en: "My Projects" }, desc: { th: "ผลงานและโปรเจกต์ทั้งหมด", en: "All my work and projects" }, url: "https://github.com/kittiphonauto0401-byte?tab=repositories" },
-    { emoji: "📬", title: { th: "ติดต่อฉัน", en: "Contact me" },     desc: { th: "ทักมาคุยกันได้เลย", en: "Say hi any time" },             url: "mailto:you@example.com" },
+    { icon: "rocket", title: { th: "ผลงานของฉัน", en: "My Projects" }, desc: { th: "ผลงานและโปรเจกต์ทั้งหมด", en: "All my work and projects" }, url: "https://github.com/kittiphonauto0401-byte?tab=repositories" },
+    { icon: "mailbox", title: { th: "ติดต่อฉัน", en: "Contact me" },     desc: { th: "ทักมาคุยกันได้เลย", en: "Say hi any time" },             url: "mailto:you@example.com" },
   ],
 
   /* ---------- แท็บ Projects ----------
-     emoji = ไอคอนบนการ์ด | title = ชื่อโปรเจกต์ | desc = คำอธิบายสั้นๆ | tags = ป้ายเทคโนโลยี
+     icon = ไอคอนบนการ์ด (ชื่อจากรายการด้านบน; หรือ emoji: "🌐") | title = ชื่อโปรเจกต์ | desc = คำอธิบายสั้นๆ | tags = ป้ายเทคโนโลยี
      url = ลิงก์เมื่อกดการ์ด
      repo = (ไม่บังคับ) "เจ้าของ/ชื่อ repo" บน GitHub — ถ้าใส่ จะดึงดาว ★ และภาษามาแสดงบนการ์ดอัตโนมัติ
      เว้นว่างทั้งอาร์เรย์ (projects: []) = ซ่อนแท็บ Projects
      (ทุกแท็บซ่อนเองเมื่อไม่มีเนื้อหา — เหลือแท็บเดียวจะซ่อนแถบแท็บ)
      url รับเฉพาะ https: http: mailto: tel: # และลิงก์ในเว็บ (relative) — แบบอื่น เช่น javascript: จะถูกเปลี่ยนเป็น # */
   projects: [
-    { emoji: "🌐", title: "Bio Link Page", desc: { th: "หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — หน้านี้เองครับ", en: "A gun.lol-style personal profile page — this very page" }, tags: ["HTML", "CSS", "JavaScript"], url: "https://github.com/kittiphonauto0401-byte/Claude-test", repo: "kittiphonauto0401-byte/Claude-test" },
-    { emoji: "🤖", title: "Auto Helper", desc: { th: "สคริปต์ช่วยทำงานซ้ำๆ ให้อัตโนมัติ ประหยัดเวลาทุกวัน", en: "Scripts that automate repetitive work and save time every day" }, tags: ["Python", "Automation"], url: "#" },
-    { emoji: "🎮", title: "Mini Game", desc: { th: "เกมเล็กๆ เล่นบนเบราว์เซอร์ ทำไว้ผ่อนคลายตอนดึก", en: "A tiny browser game made for winding down late at night" }, tags: ["Canvas", "Game"], url: "#" },
+    { icon: "globe", title: "Bio Link Page", desc: { th: "หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — หน้านี้เองครับ", en: "A gun.lol-style personal profile page — this very page" }, tags: ["HTML", "CSS", "JavaScript"], url: "https://github.com/kittiphonauto0401-byte/Claude-test", repo: "kittiphonauto0401-byte/Claude-test" },
+    { icon: "bot", title: "Auto Helper", desc: { th: "สคริปต์ช่วยทำงานซ้ำๆ ให้อัตโนมัติ ประหยัดเวลาทุกวัน", en: "Scripts that automate repetitive work and save time every day" }, tags: ["Python", "Automation"], url: "#" },
+    { icon: "gamepad", title: "Mini Game", desc: { th: "เกมเล็กๆ เล่นบนเบราว์เซอร์ ทำไว้ผ่อนคลายตอนดึก", en: "A tiny browser game made for winding down late at night" }, tags: ["Canvas", "Game"], url: "#" },
   ],
 
   /* ---------- GitHub stats (แสดงในแท็บ About) ----------
@@ -96,14 +100,14 @@ window.PROFILE = {
     },
     skills: ["HTML", "CSS", "JavaScript", "Python", "Git", { th: "งานอัตโนมัติ", en: "Automation" }],
     facts: [
-      { emoji: "🎧", text: { th: "ฟังเพลงตอนเขียนโค้ดทุกครั้ง", en: "Always codes with music on" } },
-      { emoji: "🧪", text: { th: "ชอบลองของใหม่ก่อนใคร", en: "First in line to try new stuff" } },
-      { emoji: "🌏", text: { th: "อยากทำโปรเจกต์ที่คนทั่วโลกใช้", en: "Wants to ship something the whole world uses" } },
+      { icon: "headphones", text: { th: "ฟังเพลงตอนเขียนโค้ดทุกครั้ง", en: "Always codes with music on" } },
+      { icon: "flask", text: { th: "ชอบลองของใหม่ก่อนใคร", en: "First in line to try new stuff" } },
+      { icon: "book", text: { th: "จดทุกไอเดียที่ยังทำไม่เสร็จไว้ในสมุด", en: "Keeps every half-finished idea in a notebook" } },
     ],
     stats: [
       { value: 12, suffix: "+", label: { th: "โปรเจกต์", en: "Projects" } },
       { value: 3,  suffix: "+", label: { th: "ปีที่เขียนโค้ด", en: "Years coding" } },
-      { value: 99, suffix: "%", label: { th: "กาแฟ", en: "Coffee" } },
+      { value: 4,  suffix: "",  label: { th: "ภาษาที่ใช้", en: "Languages" } },
     ],
   },
 
