@@ -164,22 +164,41 @@
     })();
   }
 
-  function typeLoop(node, lines, o = {}) {
-    const L = lines.map(graphemes);
-    let i = 0, n = 0, del = false;
-    (function tick() {
-      const cur = L[i];
-      if (!del) {
-        n++;
-        node.textContent = cur.slice(0, n).join("");
-        if (n >= cur.length) { del = true; return setTimeout(tick, o.hold ?? 1800); }
-        return setTimeout(tick, (o.speed ?? 75) + rand(-20, 30));
+  /* Label maker: each line prints in left -> right while the previous strip is fed out
+     to the left, so the strip is never blank. Reduced motion: plain swap every 4s. */
+  function labelLoop(node, lines, o = {}) {
+    const L = lines.map(graphemes).filter((g) => g.length);
+    if (!L.length) return;
+    if (reduced) {
+      let k = 0;
+      node.textContent = L[0].join("");
+      if (L.length > 1) setInterval(() => { if (!document.hidden) node.textContent = L[++k % L.length].join(""); }, 4000);
+      return;
+    }
+    let i = 0, cur = null;
+    function next() {
+      const g = L[i++ % L.length], old = cur;
+      const done = document.createTextNode(""), caret = el("i", { class: "caret" });
+      const line = (cur = el("span", { class: "bio-line in" }, done, caret));
+      node.append(line);
+      if (old) {
+        const c = old.querySelector(".caret");
+        if (c) c.remove();
+        old.classList.remove("in"); old.classList.add("out");
+        setTimeout(() => old.remove(), 340);
       }
-      n--;
-      node.textContent = cur.slice(0, n).join("");
-      if (n <= 0) { del = false; i = (i + 1) % L.length; return setTimeout(tick, o.pause ?? 380); }
-      setTimeout(tick, o.back ?? 32);
-    })();
+      let n = 0, fresh = null;
+      (function step() {
+        n++;
+        done.data = g.slice(0, n - 1).join("");
+        if (fresh) fresh.remove();
+        fresh = el("span", { class: "bio-ch", text: g[n - 1] });
+        line.insertBefore(fresh, caret);
+        if (n < g.length) setTimeout(step, (o.speed ?? 62) + rand(-18, 26));
+        else if (L.length > 1) setTimeout(next, o.hold ?? 2200);
+      })();
+    }
+    next();
   }
 
   /* ---------------------------------------------------------
@@ -426,7 +445,7 @@
     for (let i = 0; i < 10; i++) frames.push(full.join(""));
     for (let i = full.length - 1; i >= 1; i--) frames.push(full.slice(0, i).join(""));
     let k = 0;
-    setInterval(() => { document.title = frames[k++ % frames.length] + "​"; }, 170);
+    setInterval(() => { if (!document.hidden) document.title = frames[k++ % frames.length] + "​"; }, 170);
   }
 
   /* ---------------------------------------------------------
@@ -472,6 +491,7 @@
       hang.dataset.angle = a.toFixed(2);
     };
     function frame(now) {
+      if (document.hidden) { running = false; return; }      // resumes via visibilitychange
       const dt = Math.min((now - last) / 1000, 0.033); last = now;
       if (!drag) {
         w += (-K * a - C * w) * dt;
@@ -488,6 +508,7 @@
       requestAnimationFrame(frame);
     }
     const kick = (v) => { w = clamp(w + v, -420, 420); wake(); };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && (a || w || drag)) wake(); });
 
     if (reduced) return { kick() {} };
 
@@ -732,7 +753,7 @@
       this.playing = false;
       this.fade(0);
       clearTimeout(this.sus);
-      this.sus = setTimeout(() => { if (!this.playing) this.ctx.suspend(); }, 350);
+      this.sus = setTimeout(() => { if (!this.playing) { this.ctx.suspend(); clearInterval(this.timer); this.timer = 0; } }, 350);
     }
     setVolume(v) { this.level = v; if (this.playing) this.fade(this.gain()); }
   }
@@ -771,18 +792,20 @@
     const box = $("#player"), btn = $("#playBtn"), vol = $("#vol"), volIcon = $("#volIcon");
     const vu = $("#vu"), vctx = vu.getContext("2d");
     const engine = M.src ? new FileTrack(M.src, M.volume) : new Synth(M);
-    let lastVol = M.volume ?? 0.35, bins = null, needle = 0, needleV = 0;
+    let lastVol = M.volume ?? 0.35, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true;
     const vw = 60, vh = 34;
 
     function sizeVU() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
       vu.width = vw * dpr; vu.height = vh * dpr;
       vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wakeVU();
     }
     function paint() {
       btn.innerHTML = svg(engine.playing ? "pause" : "play");
       btn.setAttribute("aria-label", engine.playing ? "Pause" : "Play");
       box.classList.toggle("playing", !!engine.playing);
+      wakeVU();
     }
     async function toggle() {
       try {
@@ -802,10 +825,19 @@
     volIcon.addEventListener("click", () => setVol(+vol.value > 0 ? 0 : lastVol || 0.35));
     setVol(M.volume ?? 0.35);
     paint();
-    sizeVU();
+
+    /* The needle only animates while there is something to move: playing, or still settling
+       to rest after pause. Then the rAF loop stops (also while the tab is hidden / VU not shown). */
+    function wakeVU() {
+      vuShown = vu.offsetParent !== null;
+      if (!vuRaf && vuShown && !document.hidden) vuRaf = requestAnimationFrame(drawVU);
+    }
+    document.addEventListener("visibilitychange", wakeVU);
 
     function drawVU(now) {
-      // target needle position 0..1 — analyser energy, idle wobble when paused / no analyser
+      vuRaf = 0;
+      if (document.hidden || !vuShown) return;
+      // target needle position 0..1 — analyser energy; no analyser = gentle wobble; paused = rest
       let k;
       if (engine.playing && engine.analyser) {
         bins = bins || new Uint8Array(engine.analyser.frequencyBinCount);
@@ -814,9 +846,11 @@
         for (let i = 1; i < 14; i++) sum += bins[i];
         k = clamp(Math.pow(sum / 13 / 255, 0.9) * 2.1, 0, 1);
       } else if (engine.playing) k = 0.42 + 0.22 * Math.sin(now / 260) * Math.sin(now / 910);
-      else k = reduced ? 0.04 : 0.05 + 0.025 * Math.sin(now / 1300);
+      else k = 0.05;
       needleV = (needleV + (k - needle) * 0.12) * 0.78;       // spring with a little overshoot
       needle = clamp(needle + needleV, -0.04, 1.06);
+      const rest = !engine.playing && Math.abs(k - needle) < 0.003 && Math.abs(needleV) < 0.0015;
+      if (rest) { needle = k; needleV = 0; } else vuRaf = requestAnimationFrame(drawVU);
 
       const ink = "#1c1a17", red = "#c8211b", px = vw / 2, py = vh + 1, R = 27;
       vctx.clearRect(0, 0, vw, vh);
@@ -837,8 +871,9 @@
       vctx.fillStyle = ink; vctx.beginPath(); vctx.arc(px, py, 4, 0, 6.2832); vctx.fill();
       vctx.font = "700 7px 'JetBrains Mono', monospace"; vctx.fillStyle = ink; vctx.fillText("VU", 4, 9);
     }
+    sizeVU();
     const toggleMute = () => volIcon.click();
-    return { toggle, toggleMute, drawVU, sizeVU, engine };
+    return { toggle, toggleMute, sizeVU, wakeVU, engine };
   })();
 
   /* ---------------------------------------------------------
@@ -1017,8 +1052,7 @@
 
   function startBio() {
     const lines = (P.bio && P.bio.length ? P.bio : [""]);
-    if (reduced) $("#typed").textContent = lines[0];
-    else typeLoop($("#typed"), lines);
+    labelLoop($("#typed"), lines);
   }
 
   async function enter() {
@@ -1038,7 +1072,21 @@
 
   let showViews = () => {};
 
+  /* ?og — the 1200x630 share image: badge + name on the desk, nothing else (see README) */
+  const OG = new URLSearchParams(location.search).has("og");
+  function setupOg() {
+    document.body.classList.add("entered");
+    const lines = P.bio && P.bio.length ? P.bio : [""];
+    $("#typed").textContent = lines[0];
+    showViews();
+    $(".layout").append(el("div", { class: "og-side" },
+      el("p", { class: "og-handle mono", text: "@" + (P.handle || P.name || "") }),
+      el("h2", { class: "og-name", text: P.name || "your name" }),
+      el("p", { class: "og-role", text: P.role || "Developer" })));
+  }
+
   function boot() {
+    if (OG) root.classList.add("og");
     renderProfile();
     setupBackground();
     setupThemePicker();
@@ -1047,7 +1095,7 @@
     setupShortcuts();
     setupClock();
     showViews = setupViews($("#views"));
-    setupTitleAnimation();
+    if (!OG) setupTitleAnimation();
 
     const saved = store.get("bio.theme");
     applyTheme(saved ? themeName(saved) : themeName(P.theme));
@@ -1056,10 +1104,7 @@
     document.fonts && document.fonts.ready.then(fitName);
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitName(); player.sizeVU(); }, 120); });
 
-    (function loop(now) {
-      player.drawVU(now);
-      requestAnimationFrame(loop);
-    })(performance.now());
+    if (OG) return setupOg();
 
     // splash
     const word = $("#splashTyped");

@@ -40,10 +40,28 @@ python3 -m http.server 8000
 - เติม `?demo` ท้าย URL เพื่อดูโน้ตสถานะ Discord แบบตัวอย่าง
 - ลาก / ปัด / แตะที่บัตรเพื่อให้แกว่ง (ปิดเมื่อระบบตั้งค่า reduced motion)
 
+- เติม `?og` ท้าย URL (ที่ขนาดหน้าต่าง 1200×630) เพื่อดูโหมดสำหรับถ่ายรูปแชร์ `og.png`
+
 ## คีย์ลัด
 
 - `M` — ปิด/เปิดเสียง
 - `K` — เล่น/หยุดเพลง
+
+## ตัวอย่างลิงก์ตอนแชร์ (og.png) และ PWA
+
+- `og.png` (1200×630) คือรูปที่ Facebook / LINE / Discord / X แสดงตอนแชร์ลิงก์ สร้างจากหน้านี้เองด้วยโหมด `?og`
+  (บัตร + ชื่อบนโต๊ะ ไม่มี splash / player / sheet) ถ้าแก้ชื่อ / role / สีธีม ให้ถ่ายใหม่ (ต้องมี Node + Playwright):
+  ```
+  python3 -m http.server 8000 &
+  # ใน script ของ Playwright: viewport 1200×630, deviceScaleFactor 1,
+  # goto("http://localhost:8000/index.html?og"), รอ ~2.5 วินาที แล้ว page.screenshot({ path: "og.png" })
+  ```
+  จากนั้นบีบไฟล์ให้เล็ก (ควร < 250 KB)
+- **สำคัญ:** crawler ของโซเชียลไม่รันจาวาสคริปต์และต้องใช้ URL เต็ม (absolute) หลังเผยแพร่แล้วให้เปิด `index.html` แล้วแก้
+  `og:image` และ `twitter:image` จาก `og.png` เป็น `https://<username>.github.io/<repo>/og.png`
+  รวมถึงแก้ `og:title`, `og:description`, `twitter:title`, `twitter:description` และ `<title>` ให้ตรงกับชื่อของคุณ (ค่าใน `<head>` เป็นข้อความตายตัว ไม่ได้อ่านจาก `config.js`)
+- `manifest.webmanifest` + โฟลเดอร์ `icons/` (192 / 512 / apple-touch-icon เป็นรูปบัตรจิ๋วเดียวกับ favicon) ทำให้เพิ่มหน้าลงโฮมสกรีนได้ (`display: standalone`)
+  ไม่มี service worker จึงไม่ทำงานแบบออฟไลน์ แก้ `name` / `short_name` ในไฟล์นี้ให้ตรงกับชื่อของคุณ
 
 ## แสดงสถานะ Discord จริง (Lanyard)
 
