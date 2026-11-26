@@ -1,6 +1,7 @@
 /* ==========================================================
    Bio page engine — reads everything from config.js
    Sections: helpers · icons · themes · render · badge physics · audio · discord · boot
+   กติกา: ข้อมูลจากภายนอก (Lanyard / GitHub) ใส่ผ่าน textContent เท่านั้น — innerHTML ใช้กับสตริงค่าคงที่ใน UI เท่านั้น
    ========================================================== */
 (() => {
   "use strict";
@@ -20,12 +21,45 @@
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
   const root = document.documentElement;
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mqReduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduced = mqReduce.matches;                       // อัปเดตสดเมื่อผู้ใช้เปลี่ยนค่าระบบ
+  const reducedListeners = [];
+  const onMq = (fn) => (mqReduce.addEventListener ? mqReduce.addEventListener("change", fn) : mqReduce.addListener(fn));
+  onMq((e) => { reduced = e.matches; reducedListeners.forEach((f) => f()); });
   const fine = matchMedia("(pointer: fine)").matches && matchMedia("(hover: hover)").matches;
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+  };
+
+  /* ตัวจับเวลาที่หยุดเองตอนแท็บถูกซ่อน (document.hidden) แล้วเดินต่อเมื่อกลับมา:
+     loop = setInterval ที่หยุด/เริ่มใหม่ (onShow = เรียกทันทีตอนกลับมา), later = setTimeout ที่ค้างไว้จนกว่าแท็บจะมองเห็น */
+  const loops = [], waiting = [];
+  const later = (fn, ms) => setTimeout(() => (document.hidden ? waiting.push(fn) : fn()), ms);
+  function loop(fn, ms, onShow) {
+    const L = { id: 0, show: onShow, on() { if (!L.id) L.id = setInterval(fn, ms); }, off() { clearInterval(L.id); L.id = 0; } };
+    loops.push(L);
+    if (!document.hidden) L.on();
+    return L;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { loops.forEach((L) => L.off()); return; }
+    loops.forEach((L) => { L.on(); if (L.show) L.show(); });
+    waiting.splice(0).forEach((f) => f());
+  });
+
+  // อนุญาตเฉพาะ https/http/mailto/tel/#/relative — javascript:, data: ฯลฯ กลายเป็น "#"
+  const SAFE_SCHEMES = ["https:", "http:", "mailto:", "tel:"];
+  function safeHref(u) {
+    const t = String(u == null ? "" : u).trim();
+    if (!t) return "#";
+    const m = /^([a-z][a-z0-9+.-]*):/i.exec(t.replace(/[\u0000- \u007f-\u009f]/g, ""));   // เบราว์เซอร์ข้าม tab/newline ในชื่อ scheme
+    return m && !SAFE_SCHEMES.includes(m[1].toLowerCase() + ":") ? "#" : t;
+  }
+  const linkAttrs = (url) => {
+    const href = safeHref(url);
+    return /^https?:/i.test(href) ? { href, target: "_blank", rel: "noopener noreferrer" } : { href };
   };
 
   function el(tag, attrs = {}, ...kids) {
@@ -34,7 +68,6 @@
       if (v == null || v === false) continue;
       if (k === "class") n.className = v;
       else if (k === "text") n.textContent = v;
-      else if (k === "html") n.innerHTML = v;
       else if (k === "style") n.style.cssText = v;
       else n.setAttribute(k, v === true ? "" : v);
     }
@@ -65,7 +98,6 @@
      UI icons (stroke style, 24×24)
      --------------------------------------------------------- */
   const UI = {
-    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     pin: '<path d="M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.6"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.3 2"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
@@ -83,9 +115,28 @@
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
     verified: '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.8 12.4 2.9 2.9 5.6-6" stroke="#fff" stroke-width="2.2"/>',
   };
-  const svg = (name) =>
-    `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${UI[name] || UI.link}</svg>`;
-  $$("[data-icon]").forEach((n) => (n.innerHTML = svg(n.dataset.icon)));
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const svgNode = (cls, attrs) => {
+    const n = document.createElementNS(SVGNS, "svg");
+    n.setAttribute("class", cls); n.setAttribute("viewBox", "0 0 24 24"); n.setAttribute("aria-hidden", "true");
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    return n;
+  };
+  // ไอคอน UI: ประกอบจากแผนที่ค่าคงที่ UI เท่านั้น (ข้อมูลจากภายนอกไม่มีทางเข้า innerHTML)
+  function icon(name) {
+    const n = svgNode("i", { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" });
+    n.innerHTML = UI[name] || UI.link;
+    return n;
+  }
+  // ไอคอนแบรนด์: path d จาก icons.js (ค่าคงที่) ใส่ผ่าน setAttribute
+  function brandIcon(d) {
+    const n = svgNode("brand");
+    const path = document.createElementNS(SVGNS, "path");
+    path.setAttribute("d", d);
+    n.append(path);
+    return n;
+  }
+  $$("[data-icon]").forEach((n) => n.replaceChildren(icon(n.dataset.icon)));
 
   /* ---------------------------------------------------------
      Themes
@@ -129,7 +180,11 @@
     name = themeName(name);
     root.dataset.theme = name;
     if (persist) store.set("bio.theme", name);
-    $$("#themeList button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.theme === name)));
+    $$("#themeList button").forEach((b) => {
+      const on = b.dataset.theme === name;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;                           // roving tabindex: Tab เข้า/ออกกลุ่มครั้งเดียว ลูกศรเลื่อนเลือก
+    });
     setFavicon(THEMES[name]);
   }
 
@@ -145,38 +200,58 @@
       const b = e.target.closest("button[data-theme]");
       if (b) applyTheme(b.dataset.theme, true);
     });
+    // radiogroup: ←↑ / →↓ / Home / End ย้ายโฟกัสพร้อมเลือกธีม (เหมือน radio ปกติ)
+    list.addEventListener("keydown", (e) => {
+      const btns = $$("button", list), i = btns.indexOf(document.activeElement), n = btns.length;
+      if (i < 0) return;
+      const j = { ArrowRight: (i + 1) % n, ArrowDown: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, ArrowUp: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      btns[j].focus();
+      applyTheme(btns[j].dataset.theme, true);
+    });
     const setOpen = (open) => { box.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
     toggle.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!box.classList.contains("open")); });
     document.addEventListener("click", (e) => { if (!box.contains(e.target)) setOpen(false); });
-    addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+    addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !box.classList.contains("open")) return;
+      if (list.contains(document.activeElement)) toggle.focus();   // ปิดแล้วรายการจะซ่อน → คืนโฟกัสให้ปุ่ม
+      setOpen(false);
+    });
   }
 
   /* ---------------------------------------------------------
      Typewriter
      --------------------------------------------------------- */
-  function typeOnce(node, text, speed = 70, done) {
+  function typeOnce(node, text, speed = 70) {
     const g = graphemes(text);
     let i = 0;
     (function step() {
       node.textContent = g.slice(0, ++i).join("");
-      if (i < g.length) setTimeout(step, speed + rand(-20, 25));
-      else done && done();
+      if (i < g.length) later(step, speed + rand(-20, 25));
     })();
   }
 
   /* Label maker: each line prints in left -> right while the previous strip is fed out
-     to the left, so the strip is never blank. Reduced motion: plain swap every 4s. */
+     to the left, so the strip is never blank. Reduced motion: plain swap every 4s.
+     เรียกซ้ำได้ (เช่นตอนผู้ใช้สลับ reduced motion) — รอบเก่าหยุดเองด้วย gen; ทุกขั้นหยุดรอตอนแท็บถูกซ่อน (later) */
+  let bioGen = 0;
   function labelLoop(node, lines, o = {}) {
+    const gen = ++bioGen;
     const L = lines.map(graphemes).filter((g) => g.length);
+    node.replaceChildren();
     if (!L.length) return;
     if (reduced) {
       let k = 0;
       node.textContent = L[0].join("");
-      if (L.length > 1) setInterval(() => { if (!document.hidden) node.textContent = L[++k % L.length].join(""); }, 4000);
+      if (L.length > 1) (function swap() {
+        later(() => { if (gen !== bioGen) return; node.textContent = L[++k % L.length].join(""); swap(); }, 4000);
+      })();
       return;
     }
     let i = 0, cur = null;
     function next() {
+      if (gen !== bioGen) return;
       const g = L[i++ % L.length], old = cur;
       const done = document.createTextNode(""), caret = el("i", { class: "caret" });
       const line = (cur = el("span", { class: "bio-line in" }, done, caret));
@@ -189,13 +264,14 @@
       }
       let n = 0, fresh = null;
       (function step() {
+        if (gen !== bioGen) return;
         n++;
         done.data = g.slice(0, n - 1).join("");
         if (fresh) fresh.remove();
         fresh = el("span", { class: "bio-ch", text: g[n - 1] });
         line.insertBefore(fresh, caret);
-        if (n < g.length) setTimeout(step, (o.speed ?? 62) + rand(-18, 26));
-        else if (L.length > 1) setTimeout(next, o.hold ?? 2200);
+        if (n < g.length) later(step, (o.speed ?? 62) + rand(-18, 26));
+        else if (L.length > 1) later(next, o.hold ?? 2200);
       })();
     }
     next();
@@ -204,6 +280,9 @@
   /* ---------------------------------------------------------
      Render profile from config
      --------------------------------------------------------- */
+  // บรรทัด bio ที่ใช้ได้ (ตัดบรรทัดว่างทิ้ง)
+  const bioLines = () => (Array.isArray(P.bio) ? P.bio : P.bio ? [P.bio] : []).map((x) => String(x).trim()).filter(Boolean);
+
   function renderProfile() {
     const name = P.name || "your name";
     document.title = name;
@@ -219,23 +298,30 @@
     $("#bandYear").textContent = "★ " + new Date().getFullYear();
     $("#strapText").textContent = Array(14).fill(name + " ★").join("  ");
     $("#codeTxt").textContent = (P.handle || name).toUpperCase() + " · " + uid.padStart(6, "0");
-    $("#barcode").innerHTML = barcodeBars(P.handle || name);
+    $("#barcode").replaceChildren(...barcodeBars(P.handle || name));
     $("#verified").hidden = !P.verified;
     $("#footName").textContent = name;
     $("#year").textContent = new Date().getFullYear();
 
-    // avatar
+    // avatar (alt = ชื่อเจ้าของ; รูปสำรองที่สร้างเองเป็นของตกแต่ง → alt ว่าง)
     const img = $("#avatar");
-    const useGenerated = () => { img.src = makeAvatar(); };
+    const useGenerated = () => { img.alt = ""; img.src = makeAvatar(); };
     if (P.avatar) {
+      img.alt = name;
       img.addEventListener("error", useGenerated, { once: true });
       img.src = P.avatar;
     } else useGenerated();
 
-    // badges
+    // bio: แถบพิมพ์ดีดซ่อนจากโปรแกรมอ่านจอ (พิมพ์ทีละตัว) — ให้ข้อความเต็มทุกบรรทัดแทน + ตัวคุมความสูงให้แถบไม่กระโดด
+    const lines = bioLines();
+    $("#bio").hidden = !lines.length;
+    $("#bioSr").textContent = lines.join(" · ");
+    $("#bioSizer").replaceChildren(...lines.map((t) => el("span", { text: t })));
+
+    // badges: สติกเกอร์ไม่ใช่ปุ่ม → ไม่เป็น tab stop; ชื่อสำหรับโปรแกรมอ่านจออยู่ที่ role=img
     const badges = $("#badges");
     (P.badges || []).forEach((b) =>
-      badges.append(el("li", { class: "tip", tabindex: "0", "data-tip": b.label, "aria-label": b.label, text: b.emoji })));
+      badges.append(el("li", { class: "tip", "data-tip": b.label }, el("span", { role: "img", "aria-label": b.label || "", text: b.emoji || "" }))));
     badges.hidden = !badges.children.length;
 
     // meta
@@ -247,11 +333,8 @@
     const socials = $("#socials");
     (P.socials || []).forEach((s) => {
       const ic = BRANDS[s.icon];
-      const a = el("a", {
-        class: "tip", href: s.url || "#", "aria-label": s.label, "data-tip": s.label,
-        html: ic ? `<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="${ic.d}"/></svg>` : svg(s.icon === "mail" ? "mail" : "link"),
-      });
-      if (/^https?:/i.test(s.url || "")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      const a = el("a", { class: "tip", ...linkAttrs(s.url), "aria-label": s.label, "data-tip": s.label },
+        ic ? brandIcon(ic.d) : icon(s.icon === "mail" ? "mail" : "link"));
       socials.append(el("li", {}, a));
     });
     socials.hidden = !socials.children.length;
@@ -259,12 +342,10 @@
     // wide links
     const links = $("#links");
     (P.links || []).forEach((l) => {
-      const a = el("a", { class: "link", href: l.url || "#" },
+      links.append(el("a", { class: "link", ...linkAttrs(l.url) },
         el("span", { class: "em", text: l.emoji || "🔗" }),
         el("span", {}, el("b", { text: l.title || "" }), el("small", { text: l.desc || "" })),
-        el("span", { class: "arrow ico", html: svg("arrow") }));
-      if (/^https?:/i.test(l.url || "")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
-      links.append(a);
+        el("span", { class: "arrow ico" }, icon("arrow"))));
     });
 
     // projects
@@ -272,30 +353,37 @@
     (P.projects || []).forEach((pr) => {
       const tags = el("ul", { class: "p-tags" });
       (pr.tags || []).forEach((t) => tags.append(el("li", { text: t })));
-      const meta = el("ul", { class: "p-meta", "aria-label": "GitHub" });
-      const a = el("a", { class: "project", href: pr.url || "#" },
+      const meta = el("ul", { class: "p-meta", "aria-label": "GitHub", lang: "en" });
+      const a = el("a", { class: "project", ...linkAttrs(pr.url) },
         el("span", { class: "em", text: pr.emoji || "📁" }),
         el("span", {}, el("b", { text: pr.title || "" }), el("small", { text: pr.desc || "" }), tags.children.length ? tags : "", meta),
-        el("span", { class: "arrow ico", html: svg("arrow") }));
-      if (/^https?:/i.test(pr.url || "")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+        el("span", { class: "arrow ico" }, icon("arrow")));
       if (REPO_RE.test(pr.repo || "")) { a.dataset.repo = pr.repo; }
       projBox.append(a);
     });
-    $("#tab-projects").hidden = !projBox.children.length;
-    $("#panel-projects").hidden = true;
 
     // placeholder links ("#") should not jump to the top
     $$('a[href="#"]').forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
 
-    // about
+    // about — ส่วนที่ว่างถูกซ่อนทั้งหัวข้อ+รายการ
     const A = P.about || {};
+    const stats = (A.stats || []), skills = (A.skills || []), facts = (A.facts || []);
     $("#aboutText").textContent = A.text || "";
-    (A.stats || []).forEach((s) =>
+    stats.forEach((s) =>
       $("#stats").append(el("div", { class: "stat" }, el("b", { "data-to": s.value, "data-suffix": s.suffix || "", text: "0" + (s.suffix || "") }), el("span", { text: s.label }))));
-    $("#stats").hidden = !(A.stats || []).length;
-    (A.skills || []).forEach((s) => $("#skills").append(el("li", { text: s })));
-    (A.facts || []).forEach((f) =>
+    $("#stats").hidden = !stats.length;
+    skills.forEach((s) => $("#skills").append(el("li", { text: s })));
+    $("#skillsSec").hidden = !skills.length;
+    facts.forEach((f) =>
       $("#facts").append(el("li", {}, el("span", { class: "em", text: f.emoji || "✨" }), el("span", { text: f.text }))));
+    $("#factsSec").hidden = !facts.length;
+
+    // แท็บที่ไม่มีเนื้อหา = ซ่อน (setupTabs เลือกแท็บแรกที่เหลือ; เหลือแท็บเดียว = ซ่อนแถบแท็บ)
+    const hasLinks = socials.children.length || links.children.length;
+    const hasAbout = !!(A.text || stats.length || skills.length || facts.length || USER_RE.test(String(P.github || "").trim()));
+    $("#tab-links").hidden = !hasLinks;
+    $("#tab-projects").hidden = !projBox.children.length;
+    $("#tab-about").hidden = !hasAbout;
 
     // music labels
     const M = P.music || {};
@@ -322,7 +410,7 @@
      --------------------------------------------------------- */
   let statsDone = false;
   function animateStats() {
-    if (statsDone) return;
+    if (statsDone || !entered) return;
     statsDone = true;
     $$(".stat b").forEach((b) => countUp(b, +b.dataset.to, 1200, b.dataset.suffix));
   }
@@ -331,24 +419,25 @@
      GitHub API (cached in sessionStorage for 10 min, fails silently)
      --------------------------------------------------------- */
   const GH_TTL = 10 * 60 * 1000;
+  const GH_FAIL_TTL = 3 * 60 * 1000;      // ล้มเหลว (เช่นโดนจำกัดโควตา 403) จำไว้สั้นๆ — รีโหลดซ้ำจะไม่ยิง API ซ้ำ
 
   async function ghFetch(path) {
     const key = "bio.gh:" + path;
+    const save = (d) => { try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch { /* ignore */ } };
     try {
       const hit = JSON.parse(sessionStorage.getItem(key) || "null");
-      if (hit && Date.now() - hit.t < GH_TTL) return hit.d;
+      if (hit && Date.now() - hit.t < (hit.d ? GH_TTL : GH_FAIL_TTL)) return hit.d;
     } catch { /* storage blocked or corrupt */ }
     try {
       const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
-      if (!r.ok) return null;
-      const d = await r.json();
-      if (!d || typeof d !== "object") return null;
-      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch { /* ignore */ }
+      const d = r.ok ? await r.json() : null;
+      if (!d || typeof d !== "object") { save(null); return null; }
+      save(d);
       return d;
-    } catch { return null; }
+    } catch { save(null); return null; }
   }
 
-  const pill = (icon, text, cls) => el("li", { class: cls || "" }, el("span", { class: "ico", html: svg(icon) }), el("span", { text }));
+  const pill = (name, text, cls) => el("li", { class: cls || "" }, el("span", { class: "ico" }, icon(name)), el("span", { text }));
 
   function loadProjectStats() {
     $$("#projects [data-repo]").forEach(async (card) => {
@@ -366,17 +455,26 @@
     const d = await ghFetch("users/" + user);
     if (!d) return;
     const row = $("#ghRow");
-    if (Number.isFinite(d.public_repos)) row.append(el("li", {}, el("span", { class: "ico", html: svg("repo") }), el("b", { text: d.public_repos.toLocaleString() }), el("span", { text: "repos" })));
-    if (Number.isFinite(d.followers)) row.append(el("li", {}, el("span", { class: "ico", html: svg("people") }), el("b", { text: d.followers.toLocaleString() }), el("span", { text: "followers" })));
+    const item = (ic, ...kids) => el("li", {}, el("span", { class: "ico" }, icon(ic)), ...kids);
+    if (Number.isFinite(d.public_repos)) row.append(item("repo", el("b", { text: d.public_repos.toLocaleString() }), el("span", { text: "repos" })));
+    if (Number.isFinite(d.followers)) row.append(item("people", el("b", { text: d.followers.toLocaleString() }), el("span", { text: "followers" })));
     const yr = new Date(d.created_at).getFullYear();
-    if (Number.isFinite(yr)) row.append(el("li", {}, el("span", { class: "ico", html: svg("cal") }), el("span", { text: "member since" }), el("b", { text: String(yr) })));
+    if (Number.isFinite(yr)) row.append(item("cal", el("span", { text: "member since" }), el("b", { text: String(yr) })));
     row.hidden = !row.children.length;
   }
 
+  /* แท็บ: ซ่อนแท็บที่ไม่มีเนื้อหา (render ตั้ง hidden ไว้แล้ว) — เหลือ 1 แท็บ = ซ่อนแถบแท็บ,
+     ไม่เหลือเลย = คงแท็บ Links ไว้ แต่ซ่อนกระดาษทั้งแผ่น */
+  const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
   function setupTabs() {
-    const bar = $("#tabs");
-    const tabs = $$('[role="tab"]', bar).filter((t) => !t.hidden);
-    const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+    const bar = $("#tabs"), all = $$('[role="tab"]', bar);
+    if (all.every((t) => t.hidden)) { all[0].hidden = false; $(".sheet").hidden = true; }
+    const tabs = all.filter((t) => !t.hidden);
+    const panelOf = (t) => document.getElementById(t.getAttribute("aria-controls"));
+    const panels = tabs.map(panelOf);
+    all.forEach((t) => { panelOf(t).hidden = true; });
+    panels.forEach((pn) => { if (!pn.querySelector(FOCUSABLE)) pn.tabIndex = 0; });   // แผงที่ไม่มีอะไรให้โฟกัส → เลื่อน/อ่านด้วยคีย์บอร์ดได้
+    bar.hidden = tabs.length < 2;
     let cur = 0;
     const place = () => {
       bar.style.setProperty("--ix", tabs[cur].offsetLeft + "px");
@@ -403,9 +501,10 @@
         else if (e.key === "End") { e.preventDefault(); select(n - 1, true); }
       });
     });
-    place();
+    select(0);
     addEventListener("resize", place);
     document.fonts && document.fonts.ready.then(place);
+    return { current: () => panels[cur] };
   }
 
   function setupClock() {
@@ -421,10 +520,10 @@
       const key = g("hour") + g("minute");
       if (key === prev) return;
       prev = key;
-      out.innerHTML = `${g("hour")}<i class="colon">:</i>${g("minute")} <span class="tz">${escXml(g("timeZoneName"))}</span>`;
+      out.replaceChildren(g("hour"), el("i", { class: "colon", text: ":" }), g("minute") + " ", el("span", { class: "tz", text: g("timeZoneName") }));
     };
     draw();
-    setInterval(draw, 1000);
+    loop(draw, 1000, draw);          // หยุดตอนแท็บซ่อน แล้ววาดใหม่ทันทีที่กลับมา
   }
 
   function setupViews(node) {
@@ -436,22 +535,37 @@
     return () => countUp(node, base + Math.max(n, 1), 1400);
   }
 
+  /* ชื่อแท็บพิมพ์ดีดแบบ gun.lol: เล่นไม่กี่รอบแล้วหยุดที่ชื่อเฉยๆ (ไม่แก้ document.title ตลอดไป)
+     — หยุดตอนแท็บซ่อน, เล่นอีก 1 รอบทุกครั้งที่กลับมา, ไม่เล่นถ้า reduced motion หรือ titleAnimation: false */
   function setupTitleAnimation() {
-    if (!P.titleAnimation || reduced) return;
+    if (!P.titleAnimation) return;
     const full = Array.from("@" + (P.handle || P.name || ""));
     if (full.length < 2) return;
     const frames = [];
     for (let i = 1; i <= full.length; i++) frames.push(full.slice(0, i).join(""));
     for (let i = 0; i < 10; i++) frames.push(full.join(""));
     for (let i = full.length - 1; i >= 1; i--) frames.push(full.slice(0, i).join(""));
-    let k = 0;
-    setInterval(() => { if (!document.hidden) document.title = frames[k++ % frames.length] + "​"; }, 170);
+    const STEP = 220, rest = () => { document.title = P.name || "your name"; };
+    let run = 0;
+    function play(cycles) {
+      const id = ++run, total = frames.length * cycles;
+      let k = 0;
+      (function tick() {
+        if (id !== run) return;
+        if (reduced || k >= total) { rest(); return; }
+        document.title = frames[k++ % frames.length] + "​";
+        later(tick, STEP);
+      })();
+    }
+    play(3);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) play(1); });
+    reducedListeners.push(() => { if (reduced) { run++; rest(); } else play(1); });
   }
 
   /* ---------------------------------------------------------
      Badge: decorative barcode, name fitting, lanyard physics
      --------------------------------------------------------- */
-  // fake (non-scannable) barcode made from the handle's characters
+  // fake (non-scannable) barcode made from the handle's characters — คืนค่าเป็นโหนด <rect>
   function barcodeBars(str) {
     const widths = [2, 1, 1, 2, 1, 3];                       // start guard
     for (const ch of Array.from(String(str).toUpperCase())) {
@@ -460,22 +574,34 @@
     }
     widths.push(3, 1, 1, 2, 1, 2);                           // stop guard
     const total = widths.reduce((a, b) => a + b, 0);
-    let x = 0, out = "";
+    let x = 0;
+    const out = [];
     widths.forEach((w, i) => {
       const wd = (w * 200) / total;
-      if (i % 2 === 0) out += `<rect x="${x.toFixed(2)}" y="0" width="${wd.toFixed(2)}" height="10"/>`;
+      if (i % 2 === 0) {
+        const r = document.createElementNS(SVGNS, "rect");
+        r.setAttribute("x", x.toFixed(2)); r.setAttribute("y", "0"); r.setAttribute("width", wd.toFixed(2)); r.setAttribute("height", "10");
+        out.push(r);
+      }
       x += wd;
     });
     return out;
   }
 
-  // long names: shrink until the printed name fits on the badge
+  /* ชื่อยาว: ลดขนาดจนพอดี 1 บรรทัด (ขั้นต่ำ 28px) → ไม่พอก็ตัดเป็น 2 บรรทัดแล้วลดต่อ (ขั้นต่ำ 14px)
+     → สุดท้ายค่อยตัดด้วย … (line-clamp) เรียกซ้ำตอนฟอนต์โหลดเสร็จและตอนปรับขนาดหน้าต่าง */
   function fitName() {
     const text = $("#name"), box = text.closest(".name");
-    box.style.fontSize = "";
-    let size = parseFloat(getComputedStyle(box).fontSize);
-    const room = () => box.clientWidth - ($("#verified").hidden ? 0 : 32);
-    while (text.offsetWidth > room() && size > 22) { size -= 2; box.style.fontSize = size + "px"; }
+    box.style.fontSize = ""; text.removeAttribute("data-wrap");
+    const base = parseFloat(getComputedStyle(box).fontSize);
+    const over = () => text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 1;
+    const set = (px) => { box.style.fontSize = px + "px"; };
+    let size = base;
+    while (over() && size > 28) { size = Math.max(28, size - 2); set(size); }
+    if (!over()) return;
+    text.setAttribute("data-wrap", "");
+    size = Math.min(base, 40); set(size);
+    while (over() && size > 14) { size = Math.max(14, size - 2); set(size); }
   }
 
   /* The badge hangs from the lanyard: one angle (degrees) with a damped spring.
@@ -491,7 +617,7 @@
       hang.dataset.angle = a.toFixed(2);
     };
     function frame(now) {
-      if (document.hidden) { running = false; return; }      // resumes via visibilitychange
+      if (document.hidden || reduced) { running = false; return; }      // resumes via visibilitychange
       const dt = Math.min((now - last) / 1000, 0.033); last = now;
       if (!drag) {
         w += (-K * a - C * w) * dt;
@@ -507,10 +633,14 @@
       running = true; last = performance.now();
       requestAnimationFrame(frame);
     }
-    const kick = (v) => { w = clamp(w + v, -420, 420); wake(); };
+    const kick = (v) => { if (reduced) return; w = clamp(w + v, -420, 420); wake(); };
     document.addEventListener("visibilitychange", () => { if (!document.hidden && (a || w || drag)) wake(); });
-
-    if (reduced) return { kick() {} };
+    // ผู้ใช้เปิด reduced motion ระหว่างใช้งาน: ปล่อยบัตรให้นิ่งทันที
+    reducedListeners.push(() => {
+      if (!reduced) return;
+      drag = null; a = 0; w = 0;
+      pend.style.transform = ""; swing.style.transform = ""; delete hang.dataset.angle;
+    });
 
     // angle of the pointer around the lanyard anchor (positive = clockwise on screen)
     const angleAt = (e) => {
@@ -518,7 +648,7 @@
       return (-Math.atan2(e.clientX - (r.left + r.width / 2), e.clientY - r.top) * 180) / Math.PI;
     };
     card.addEventListener("pointerdown", (e) => {
-      if (e.button > 0 || (e.target.closest && e.target.closest("a, button, input, select, textarea, [role=tab]"))) return;
+      if (reduced || e.button > 0 || (e.target.closest && e.target.closest("a, button, input, select, textarea, [role=tab]"))) return;
       drag = { id: e.pointerId, a0: a, p0: angleAt(e), x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), prev: a };
       try { card.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       w = 0; wake();
@@ -536,7 +666,7 @@
     });
     const release = (e) => {
       if (!drag || e.pointerId !== drag.id) return;
-      const tap = drag.moved < 5;
+      const tap = e.type === "pointerup" && drag.moved < 5;   // pointercancel (เบราว์เซอร์รับไปเลื่อนหน้า) ไม่นับเป็นการแตะ
       const r = card.getBoundingClientRect();
       drag = null;
       w = tap ? (e.clientX > r.left + r.width / 2 ? 160 : -160) : clamp(w, -420, 420);
@@ -760,8 +890,11 @@
 
   class FileTrack {
     constructor(src, vol) {
-      this.el = new Audio(src); this.el.loop = true; this.el.preload = "auto"; this.el.volume = clamp(vol ?? 0.35, 0, 1);
-      this.playing = false; this.analyser = null; this.wired = false;
+      // preload none: ไม่ยิงโหลดไฟล์ (และไม่ 404) จนกว่าจะกดเล่น; ถ้าไฟล์เสีย/หาไม่เจอ → failed = true แล้ว player สลับไปใช้ Synth
+      this.el = new Audio(); this.el.loop = true; this.el.preload = "none"; this.el.volume = clamp(vol ?? 0.35, 0, 1);
+      this.el.src = src;
+      this.playing = false; this.analyser = null; this.wired = false; this.failed = false;
+      this.el.addEventListener("error", () => { this.failed = true; });
       this.sameOrigin = false;
       try { this.sameOrigin = /^https?:$/.test(location.protocol) && new URL(src, location.href).origin === location.origin; } catch { /* ignore */ }
     }
@@ -777,7 +910,8 @@
         } catch { this.analyser = null; }
       }
       if (this.ctx) await this.ctx.resume();
-      await this.el.play();
+      try { await this.el.play(); }
+      catch (e) { if (e && e.name === "NotSupportedError") this.failed = true; throw e; }
       this.playing = true;
     }
     pause() { this.el.pause(); this.playing = false; }
@@ -791,7 +925,7 @@
     const M = P.music || {};
     const box = $("#player"), btn = $("#playBtn"), vol = $("#vol"), volIcon = $("#volIcon");
     const vu = $("#vu"), vctx = vu.getContext("2d");
-    const engine = M.src ? new FileTrack(M.src, M.volume) : new Synth(M);
+    let engine = M.src ? new FileTrack(M.src, M.volume) : new Synth(M);
     let lastVol = M.volume ?? 0.35, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true;
     const vw = 60, vh = 34;
 
@@ -802,21 +936,32 @@
       wakeVU();
     }
     function paint() {
-      btn.innerHTML = svg(engine.playing ? "pause" : "play");
+      btn.replaceChildren(icon(engine.playing ? "pause" : "play"));
       btn.setAttribute("aria-label", engine.playing ? "Pause" : "Play");
       box.classList.toggle("playing", !!engine.playing);
       wakeVU();
     }
+    // ไฟล์เพลงใช้ไม่ได้ (หาไม่เจอ / ถอดรหัสไม่ได้) → แจ้งเป็นภาษาไทยแล้วใช้เพลงที่สร้างสดแทน
+    async function useSynth() {
+      engine = new Synth({ ...M, volume: +vol.value });
+      bins = null;
+      toast("ไม่พบไฟล์เพลง — เปลี่ยนไปเล่นเพลง lo-fi ที่สร้างสดแทน");
+      await engine.start();
+    }
     async function toggle() {
       try {
         if (engine.playing) engine.pause(); else await engine.start();
-      } catch (e) { console.warn("Audio could not start:", e); }
+      } catch (e) {
+        if (engine.failed) { try { await useSynth(); } catch (e2) { console.warn("Audio could not start:", e2); } }
+        else console.warn("Audio could not start:", e);
+      }
       paint();
     }
     function setVol(v) {
       vol.value = v;
       vol.style.setProperty("--v", v * 100 + "%");
-      volIcon.innerHTML = svg(v === 0 ? "mute" : "volume");
+      vol.setAttribute("aria-valuetext", Math.round(v * 100) + "%");
+      volIcon.replaceChildren(icon(v === 0 ? "mute" : "volume"));
       volIcon.setAttribute("aria-label", v === 0 ? "Unmute" : "Mute");
       engine.setVolume(v);
     }
@@ -873,7 +1018,7 @@
     }
     sizeVU();
     const toggleMute = () => volIcon.click();
-    return { toggle, toggleMute, sizeVU, wakeVU, engine };
+    return { toggle, toggleMute, sizeVU, wakeVU };
   })();
 
   /* ---------------------------------------------------------
@@ -909,7 +1054,9 @@
     });
   }
 
+  // คีย์ลัดตัวอักษรเดียว (M / K) ปิดได้ด้วย shortcuts: false ใน config.js (WCAG 2.1.4)
   function setupShortcuts() {
+    if (P.shortcuts === false) return;
     addEventListener("keydown", (e) => {
       if (!entered || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       const t = e.target;
@@ -930,28 +1077,37 @@
     if (!id && !demo) return null;
 
     const box = $("#presence");
-    let data = null;
+    let data = null, seq = 0, ctl = null, lastKey = "";
 
     const safeImg = (u) => (typeof u === "string" && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net|i\.scdn\.co)\//.test(u) ? u : "");
     const verbs = { 0: "Playing", 1: "Streaming", 2: "Listening to", 3: "Watching", 5: "Competing in" };
+    const STATUS = { online: "online", idle: "idle", dnd: "do not disturb", offline: "offline" };
+    // ข้อมูลที่เอาไปต่อเป็น URL ต้องผ่านรูปแบบที่คาดไว้ก่อน แล้วค่อยผ่าน safeImg อีกชั้น
+    const ID_RE = /^\d{5,25}$/, HASH_RE = /^(a_)?[0-9a-f]{32}$/, APP_RE = /^\d+$/, KEY_RE = /^[\w-]+$/, PATH_RE = /^[\w\-./%~+=&?:@]+$/;
 
     function avatarUrl(u) {
       if (demo) return $("#avatar").src;
-      if (u.avatar) return `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${u.avatar.startsWith("a_") ? "gif" : "png"}?size=128`;
-      let idx = 0; try { idx = Number((BigInt(u.id) >> 22n) % 6n); } catch { /* ignore */ }
-      return `https://cdn.discordapp.com/embed/avatars/${idx}.png`;
+      const uid = String(u.id == null ? "" : u.id), av = String(u.avatar == null ? "" : u.avatar);
+      if (ID_RE.test(uid) && HASH_RE.test(av)) return safeImg(`https://cdn.discordapp.com/avatars/${uid}/${av}.${av.startsWith("a_") ? "gif" : "png"}?size=128`);
+      let idx = 0;
+      if (ID_RE.test(uid)) { try { idx = Number((BigInt(uid) >> 22n) % 6n); } catch { /* ignore */ } }
+      return safeImg(`https://cdn.discordapp.com/embed/avatars/${idx}.png`);
     }
     function assetUrl(a) {
       const li = a.assets && a.assets.large_image;
-      if (!li) return "";
-      if (li.startsWith("mp:external/")) return safeImg("https://media.discordapp.net/external/" + li.slice(12));
-      if (li.startsWith("mp:")) return safeImg("https://media.discordapp.net/" + li.slice(3));
-      return safeImg(`https://cdn.discordapp.com/app-assets/${a.application_id}/${li}.png`);
+      if (typeof li !== "string" || !li) return "";
+      if (li.startsWith("mp:")) {
+        const ext = li.startsWith("mp:external/"), rest = li.slice(ext ? 12 : 3);
+        return PATH_RE.test(rest) && !rest.includes("..") ? safeImg("https://media.discordapp.net/" + (ext ? "external/" : "") + rest) : "";
+      }
+      const app = String(a.application_id == null ? "" : a.application_id);
+      return APP_RE.test(app) && KEY_RE.test(li) ? safeImg(`https://cdn.discordapp.com/app-assets/${app}/${li}.png`) : "";
     }
     const clock = (ms) => {
       const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
       return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
     };
+    const validSpotify = (sp) => !!(sp && sp.timestamps && Number.isFinite(sp.timestamps.start) && Number.isFinite(sp.timestamps.end) && sp.timestamps.end > sp.timestamps.start);
     const block = (label, title, l1, l2, art, bar) => {
       const img = el("img", { class: "pr-art", alt: "", loading: "lazy" });
       if (art) { img.src = art; img.addEventListener("error", () => img.removeAttribute("src")); }
@@ -960,38 +1116,43 @@
           el("small", { text: label }),
           el("b", { text: title }),
           l1 ? el("span", { text: l1 }) : "",
-          l2 ? (bar ? el("span", { "data-live": "" , text: l2 }) : el("span", { text: l2 })) : "",
+          l2 ? (bar ? el("span", { "data-live": "", text: l2 }) : el("span", { text: l2 })) : "",
           bar ? el("div", { class: "pr-bar" }, el("i")) : ""));
     };
+    const isGame = (a) => a.type !== 4 && a.type !== 2 && a.name !== "Spotify";
 
     function render() {
       const d = data;
       const u = d.discord_user || {};
       const status = ["online", "idle", "dnd"].includes(d.discord_status) ? d.discord_status : "offline";
-      const acts = d.activities || [];
+      const acts = Array.isArray(d.activities) ? d.activities : [];
       const custom = acts.find((a) => a.type === 4);
       const statusText = custom ? ((custom.emoji && !custom.emoji.id ? custom.emoji.name + " " : "") + (custom.state || "")).trim() : { online: "Online", idle: "Idle", dnd: "Do not disturb", offline: "Offline" }[status];
+      const dotAttrs = { class: "status", role: "img", "aria-label": "Discord: " + STATUS[status], "data-state": status };
 
       box.replaceChildren(
         el("div", { class: "pr-head" },
-          el("div", { class: "pr-av" }, el("img", { src: avatarUrl(u), alt: "" }), el("span", { class: "status", "data-state": status })),
+          el("div", { class: "pr-av" }, el("img", { src: avatarUrl(u), alt: "" }), el("span", dotAttrs)),
           el("div", { class: "pr-who" }, el("b", { text: u.global_name || u.display_name || u.username || "Discord" }), el("span", { text: statusText })),
-          el("span", { class: "pr-logo", html: `<svg viewBox="0 0 24 24" aria-label="Discord" style="width:100%;height:100%;fill:currentColor"><path d="${(BRANDS.discord || {}).d || ""}"/></svg>` })));
+          el("span", { class: "pr-logo", role: "img", "aria-label": "Discord" }, brandIcon((BRANDS.discord || {}).d || ""))));
 
-      if (d.listening_to_spotify && d.spotify) {
+      if (d.listening_to_spotify && validSpotify(d.spotify)) {
         const sp = d.spotify;
         box.append(block("Listening to Spotify", sp.song || "", sp.artist || "", "0:00", safeImg(sp.album_art_url), true));
         box.lastChild.dataset.kind = "spotify";
       }
-      const game = acts.find((a) => a.type !== 4 && a.type !== 2 && a.name !== "Spotify");
+      const game = acts.find(isGame);
       if (game) {
         const b = block((verbs[game.type] || "Playing") + " " + (game.name || ""), game.details || game.name || "", game.state || "", game.timestamps && game.timestamps.start ? "0:00" : "", assetUrl(game), false);
         b.dataset.kind = "game";
         box.append(b);
       }
       box.hidden = false;
+      // จุดสถานะบนบัตร: ซ่อนไว้จนกว่าจะมีข้อมูลจริง (ไม่โชว์ "online" ลอยๆ)
       const dot = $("#status");
-      if (dot) { dot.dataset.state = status; }
+      if (dot) {
+        dot.dataset.state = status; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Discord: " + STATUS[status]); dot.hidden = false;
+      }
       tick();
     }
 
@@ -999,17 +1160,17 @@
       if (!data || box.hidden) return;
       const now = Date.now();
       const sp = box.querySelector('[data-kind="spotify"]');
-      if (sp && data.spotify && data.spotify.timestamps) {
+      if (sp && validSpotify(data.spotify)) {
         let { start, end } = data.spotify.timestamps;
         if (demo) { const len = end - start; start = now - ((now - start) % len); end = start + len; }
-        const k = clamp((now - start) / (end - start), 0, 1);
-        sp.querySelector(".pr-bar i").style.setProperty("--p", k * 100 + "%");
+        const len = end - start, at = clamp(now - start, 0, len);       // ไม่เกินความยาวเพลง (เช่นไม่ขึ้น 4:05 / 3:00)
+        sp.querySelector(".pr-bar i").style.setProperty("--p", (at / len) * 100 + "%");
         const t = sp.querySelector("[data-live]");
-        if (t) t.textContent = clock(now - start) + " / " + clock(end - start);
+        if (t) t.textContent = clock(at) + " / " + clock(len);
       }
       const g = box.querySelector('[data-kind="game"]');
-      const act = (data.activities || []).find((a) => a.type !== 4 && a.type !== 2 && a.name !== "Spotify");
-      if (g && act && act.timestamps && act.timestamps.start) {
+      const act = (Array.isArray(data.activities) ? data.activities : []).find(isGame);
+      if (g && act && act.timestamps && Number.isFinite(act.timestamps.start)) {
         const spans = g.querySelectorAll(".pr-txt span");
         const last = spans[spans.length - 1];
         if (last) last.textContent = clock(now - act.timestamps.start) + " elapsed";
@@ -1027,19 +1188,36 @@
       ],
     });
 
+    // เฉพาะฟิลด์ที่ใช้วาดการ์ด — ถ้าเหมือนรอบก่อนไม่ต้องสร้างการ์ดใหม่ (ไม่โหลดรูปซ้ำ, ไม่กระพริบ)
+    const keyOf = (d) => JSON.stringify([
+      d.discord_status, d.discord_user && [d.discord_user.id, d.discord_user.avatar, d.discord_user.global_name, d.discord_user.display_name, d.discord_user.username],
+      d.listening_to_spotify, d.spotify && [d.spotify.song, d.spotify.artist, d.spotify.album_art_url, d.spotify.timestamps],
+      (Array.isArray(d.activities) ? d.activities : []).map((a) => [a.type, a.name, a.details, a.state, a.emoji, a.application_id, a.assets && a.assets.large_image, a.timestamps && a.timestamps.start]),
+    ]);
+
     async function load() {
       if (demo) { data = mock(); render(); return; }
+      const n = ++seq;
+      if (ctl) ctl.abort();                                   // คำขอเก่าที่ยังค้างถูกยกเลิก
+      const c = (ctl = new AbortController());
+      const timer = setTimeout(() => c.abort(), 10000);       // timeout 10 วินาที
       try {
-        const r = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(id)}`, { cache: "no-store" });
+        const r = await fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(id)}`, { cache: "no-store", signal: c.signal });
         const j = await r.json();
-        if (j && j.success) { data = j.data; render(); }
-      } catch (e) { /* offline or blocked — keep the last state */ }
+        if (n !== seq) return;                                // ตอบมาช้ากว่าคำขอที่ใหม่กว่า → ทิ้ง
+        if (j && j.success && j.data) {
+          data = j.data;
+          const k = keyOf(data);
+          if (k !== lastKey) { lastKey = k; render(); }
+        }
+      } catch (e) { /* offline, blocked or timed out — keep the last state */ }
+      finally { clearTimeout(timer); }
     }
     return {
       start() {
         load();
-        if (!demo) setInterval(() => { if (!document.hidden) load(); }, 20000);
-        setInterval(tick, 1000);
+        if (!demo) loop(load, 20000, load);                   // กลับมาที่แท็บ = ดึงใหม่ทันที
+        loop(tick, 1000, tick);
       },
     };
   })();
@@ -1047,23 +1225,32 @@
   /* ---------------------------------------------------------
      Boot
      --------------------------------------------------------- */
-  const splash = $("#splash");
+  const splash = $("#splash"), splashWrap = $("#splashWrap");
   let entered = false;
+  let tabsCtl = null;
+
+  // ระหว่างอยู่หน้า splash ทั้งหน้าที่เหลือ inert (คีย์บอร์ด/screen reader เข้าไม่ถึง) จนกว่าจะ enter()
+  const behindSplash = () => [$("#stage"), $(".themes")].filter(Boolean);
+  const setInert = (on) => behindSplash().forEach((n) => (on ? n.setAttribute("inert", "") : n.removeAttribute("inert")));
 
   function startBio() {
-    const lines = (P.bio && P.bio.length ? P.bio : [""]);
-    labelLoop($("#typed"), lines);
+    const lines = bioLines();
+    if (lines.length) labelLoop($("#typed"), lines);          // ไม่มี bio = ไม่เริ่มตัวจับเวลาเลย
   }
 
   async function enter() {
     if (entered) return;
     entered = true;
-    splash.classList.add("gone");
+    setInert(false);
+    splashWrap.classList.add("gone");
+    setTimeout(() => { splashWrap.hidden = true; }, 900);       // หลังเฟดจบ: display:none (หยุด animation วนของ splash)
     document.body.classList.add("entered");
+    $("#stage").focus({ preventScroll: true });                 // โฟกัสไม่หลุดหาย (ปุ่ม splash หายไปแล้ว) — Tab ถัดไปเริ่มจากต้นเนื้อหา
     const playPromise = (P.music && P.music.autoplay === false) ? null : player.toggle(); // inside the click = allowed by autoplay policy
     setTimeout(() => badge.kick(110), 650);                    // the pass drops in and swings
     setTimeout(startBio, 1100);
     setTimeout(showViews, 700);
+    if (tabsCtl && tabsCtl.current().id === "panel-about") animateStats();
     presence && presence.start();
     loadProjectStats();
     loadGithubUser();
@@ -1076,8 +1263,7 @@
   const OG = new URLSearchParams(location.search).has("og");
   function setupOg() {
     document.body.classList.add("entered");
-    const lines = P.bio && P.bio.length ? P.bio : [""];
-    $("#typed").textContent = lines[0];
+    $("#typed").textContent = bioLines()[0] || "";
     showViews();
     $(".layout").append(el("div", { class: "og-side" },
       el("p", { class: "og-handle mono", text: "@" + (P.handle || P.name || "") }),
@@ -1090,7 +1276,7 @@
     renderProfile();
     setupBackground();
     setupThemePicker();
-    setupTabs();
+    tabsCtl = setupTabs();
     setupShare();
     setupShortcuts();
     setupClock();
@@ -1102,11 +1288,14 @@
 
     fitName();
     document.fonts && document.fonts.ready.then(fitName);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitName);
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitName(); player.sizeVU(); }, 120); });
+    reducedListeners.push(() => { if (entered && !OG) startBio(); });   // สลับ reduced motion ระหว่างใช้งาน → เริ่มลูป bio ใหม่ในโหมดที่ถูกต้อง
 
     if (OG) return setupOg();
 
     // splash
+    setInert(true);
     const word = $("#splashTyped");
     const line = "tap to pick up your pass";
     if (reduced) word.textContent = line;

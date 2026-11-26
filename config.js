@@ -13,7 +13,7 @@ window.PROFILE = {
   stamp: "STAFF",                 // ข้อความบนตราประทับที่เอียงๆ ข้างรูป
   avatar: "",                     // path หรือ URL รูปโปรไฟล์ — เว้นว่าง = สร้างรูปให้อัตโนมัติ
 
-  /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) */
+  /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) — เว้นว่างทั้งอาร์เรย์ (bio: []) = ซ่อนแถบนี้ */
   bio: [
     "สวัสดี ยินดีที่ได้รู้จัก 👋",
     "นักพัฒนาที่ชอบสร้างอะไรเท่ๆ",
@@ -58,7 +58,9 @@ window.PROFILE = {
      emoji = ไอคอนบนการ์ด | title = ชื่อโปรเจกต์ | desc = คำอธิบายสั้นๆ | tags = ป้ายเทคโนโลยี
      url = ลิงก์เมื่อกดการ์ด
      repo = (ไม่บังคับ) "เจ้าของ/ชื่อ repo" บน GitHub — ถ้าใส่ จะดึงดาว ★ และภาษามาแสดงบนการ์ดอัตโนมัติ
-     เว้นว่างทั้งอาร์เรย์ (projects: []) = ซ่อนแท็บ Projects */
+     เว้นว่างทั้งอาร์เรย์ (projects: []) = ซ่อนแท็บ Projects
+     (ทุกแท็บซ่อนเองเมื่อไม่มีเนื้อหา — เหลือแท็บเดียวจะซ่อนแถบแท็บ)
+     url รับเฉพาะ https: http: mailto: tel: # และลิงก์ในเว็บ (relative) — แบบอื่น เช่น javascript: จะถูกเปลี่ยนเป็น # */
   projects: [
     { emoji: "🌐", title: "Bio Link Page", desc: "หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — หน้านี้เองครับ", tags: ["HTML", "CSS", "JavaScript"], url: "https://github.com/kittiphonauto0401-byte/Claude-test", repo: "kittiphonauto0401-byte/Claude-test" },
     { emoji: "🤖", title: "Auto Helper", desc: "สคริปต์ช่วยทำงานซ้ำๆ ให้อัตโนมัติ ประหยัดเวลาทุกวัน", tags: ["Python", "Automation"], url: "#" },
@@ -100,14 +102,16 @@ window.PROFILE = {
     artist: "generated live · lo-fi",
     src: "",
     volume: 0.35,
-    autoplay: true,               // เริ่มเล่นตอนกด "click to enter"
+    autoplay: true,               // เริ่มเล่นตอนแตะหน้า splash ("tap to pick up your pass")
+    // ถ้า src ใช้ไม่ได้ (หาไฟล์ไม่เจอ) จะมีข้อความแจ้งแล้วสลับไปเล่นเพลงที่สร้างสดแทนอัตโนมัติ
   },
 
   /* ---------- พื้นหลัง ----------
      image / video = path หรือ URL (เว้นว่างใช้พื้นโต๊ะสีเข้มเริ่มต้น) */
   background: { image: "", video: "", dim: 0.45 },
 
+  shortcuts: true,                // คีย์ลัดตัวอักษรเดียว: M = ปิด/เปิดเสียง, K = เล่น/หยุด — ตั้งเป็น false เพื่อปิด (WCAG 2.1.4)
   theme: "orange",                // orange | lime | cobalt | red | pink  (สีหมึก / สีสายคล้องบัตร)
-  titleAnimation: true,           // ชื่อแท็บเบราว์เซอร์พิมพ์ดีดแบบ gun.lol
+  titleAnimation: true,           // ชื่อแท็บเบราว์เซอร์พิมพ์ดีดแบบ gun.lol (เล่นไม่กี่รอบแล้วหยุด, หยุดตอนซ่อนแท็บ, ปิดเมื่อ reduced motion)
   views: { base: 0 },             // ตัวนับนี้นับในเบราว์เซอร์ของผู้ชมแต่ละคน (ไม่ใช่ยอดรวมจริง)
 };
