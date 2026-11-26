@@ -312,7 +312,8 @@ body.entered .reveal { animation: reveal .9s var(--ease) both; animation-delay: 
 
 /* ---------- tabs ---------- */
 .tabs {
-  position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 20px 0 16px; padding: 4px;
+  --tabs: 3;
+  position: relative; display: grid; grid-template-columns: repeat(var(--tabs), 1fr); margin: 20px 0 16px; padding: 4px;
   border-radius: 17px; background: rgb(0 0 0 / .3); border: 1px solid var(--stroke);
 }
 .tabs button {
@@ -322,7 +323,7 @@ body.entered .reveal { animation: reveal .9s var(--ease) both; animation-delay: 
 .tabs button:hover { color: #fff; }
 .tabs button[aria-selected="true"] { color: #fff; }
 .tab-ind {
-  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 2); border-radius: 13px;
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--tabs)); border-radius: 13px;
   background: linear-gradient(135deg, rgb(var(--a-rgb) / .6), rgb(var(--b-rgb) / .42));
   box-shadow: 0 6px 22px -4px rgb(var(--a-rgb) / .55), inset 0 1px 0 rgb(255 255 255 / .28);
   transform: translateX(calc(var(--tab, 0) * 100%));
@@ -377,6 +378,24 @@ body.entered .reveal { animation: reveal .9s var(--ease) both; animation-delay: 
 .link .arrow { color: var(--faint); font-size: 18px; transition: transform .35s var(--ease), color .3s; }
 .link:hover .arrow { transform: translateX(4px); color: #fff; }
 
+/* ---------- projects ---------- */
+.projects { display: grid; gap: 10px; }
+.project { align-items: start; }
+.project .em { margin-top: 1px; }
+.project .arrow { margin-top: 12px; }
+.project > span:nth-child(2) { min-width: 0; }
+.p-tags, .p-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.p-meta:empty { display: none; }
+.p-tags li, .p-meta li {
+  display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+  font: 500 .68rem "JetBrains Mono", ui-monospace, monospace; letter-spacing: .02em; color: var(--muted);
+  background: rgb(255 255 255 / .05); border: 1px solid var(--stroke);
+}
+.p-tags li { color: #d6d6e6; background: rgb(var(--a-rgb) / .14); border-color: rgb(var(--a-rgb) / .3); }
+.p-meta { margin-top: 6px; }
+.p-meta li { animation: panelIn .5s var(--ease) both; }
+.p-meta .star { color: #fbbf24; }
+
 /* ---------- about ---------- */
 .about-text { color: #d6d6e6; line-height: 1.75; font-size: .98rem; }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 6px; }
@@ -389,6 +408,17 @@ body.entered .reveal { animation: reveal .9s var(--ease) both; animation-delay: 
   background: linear-gradient(120deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .stat span { color: var(--muted); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; }
+
+.gh-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.gh-row[hidden] { display: none; }
+.gh-row li {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+  font-size: .8rem; color: var(--muted); white-space: nowrap;
+  background: rgb(255 255 255 / .05); border: 1px solid var(--stroke);
+  animation: panelIn .5s var(--ease) both;
+}
+.gh-row li b { color: var(--ink); font-weight: 600; }
+.gh-row .ico { font-size: 14px; color: var(--faint); }
 
 .sec {
   display: flex; align-items: center; gap: 10px; margin: 18px 0 10px;
@@ -505,6 +535,17 @@ body.entered .player { opacity: 1; transform: translate(-50%, 0); }
   transition: transform .5s var(--ease);
 }
 .theme-toggle:hover { transform: rotate(90deg) scale(1.08); }
+.share-btn {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer; font-size: 18px; color: #e9e9f5;
+  background: rgb(12 12 22 / .7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  border: 1px solid var(--stroke); box-shadow: 0 8px 24px -8px rgb(var(--a-rgb) / .6), inset 0 1px 0 rgb(255 255 255 / .1);
+  transition: transform .4s var(--ease), background .3s, border-color .3s, color .3s;
+}
+.share-btn:hover, .share-btn:focus-visible { transform: translateY(-2px) scale(1.06); color: #fff; background: rgb(var(--a-rgb) / .28); border-color: rgb(var(--a-rgb) / .6); }
+.share-btn:active { transform: scale(.94); }
+.share-btn.tip::after { bottom: auto; top: calc(100% + 9px); transform: translate(-50%, -6px) scale(.92); }
+.share-btn.tip:focus-visible::after { transform: translate(-50%, 0) scale(1); }
+@media (hover: hover) { .share-btn.tip:hover::after { transform: translate(-50%, 0) scale(1); } }
 .theme-list {
   display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: rgb(12 12 22 / .7);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--stroke);
@@ -519,6 +560,19 @@ body.entered .player { opacity: 1; transform: translate(-50%, 0); }
 .theme-list button[aria-checked="true"] { border-color: #fff; }
 
 /* ==========================================================
+   Toast
+   ========================================================== */
+.toast {
+  position: fixed; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 84px); z-index: 90;
+  max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 999px; font-size: .88rem; color: #fff; white-space: nowrap;
+  background: rgb(12 12 22 / .86); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  border: 1px solid rgb(var(--a-rgb) / .5); box-shadow: 0 14px 40px -10px rgb(0 0 0 / .8), 0 0 30px -8px rgb(var(--a-rgb) / .5);
+  opacity: 0; transform: translate(-50%, 10px); pointer-events: none;
+  transition: opacity .35s, transform .45s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ==========================================================
    Responsive & motion
    ========================================================== */
 @media (max-width: 480px) {
@@ -527,6 +581,7 @@ body.entered .player { opacity: 1; transform: translate(-50%, 0); }
   .socials { gap: 8px; }
   .socials a { width: 44px; height: 44px; border-radius: 14px; }
   .stats { gap: 8px; }
+  .tabs button { font-size: .95rem; }
   .viz { display: none; }
   .vol input { width: 54px; }
   .player { gap: 10px; }

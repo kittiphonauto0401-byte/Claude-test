@@ -13,6 +13,8 @@
      --------------------------------------------------------- */
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
+  const USER_RE = /^[A-Za-z0-9-]+$/;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
@@ -81,6 +83,11 @@
     pause: '<rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
     volume: '<path d="M11 5 6.5 9h-3v6h3L11 19z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/>',
     mute: '<path d="M11 5 6.5 9h-3v6h3L11 19z"/><path d="m16 9.5 5 5m0-5-5 5"/>',
+    share: '<circle cx="18" cy="5.5" r="2.7"/><circle cx="6" cy="12" r="2.7"/><circle cx="18" cy="18.5" r="2.7"/><path d="m8.4 10.7 7.2-3.9M8.4 13.3l7.2 3.9"/>',
+    star: '<path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" stroke="none"/>',
+    repo: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>',
+    people: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.3a3.4 3.4 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.7 3.5 5.6"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
     verified: '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.8 12.4 2.9 2.9 5.6-6" stroke="#fff" stroke-width="2.2"/>',
   };
   const svg = (name) =>
@@ -252,6 +259,23 @@
       links.append(a);
     });
 
+    // projects
+    const projBox = $("#projects");
+    (P.projects || []).forEach((pr) => {
+      const tags = el("ul", { class: "p-tags" });
+      (pr.tags || []).forEach((t) => tags.append(el("li", { text: t })));
+      const meta = el("ul", { class: "p-meta", "aria-label": "GitHub" });
+      const a = el("a", { class: "link project", href: pr.url || "#" },
+        el("span", { class: "em", text: pr.emoji || "📁" }),
+        el("span", {}, el("b", { text: pr.title || "" }), el("small", { text: pr.desc || "" }), tags.children.length ? tags : "", meta),
+        el("span", { class: "arrow ico", html: svg("arrow") }));
+      if (/^https?:/i.test(pr.url || "")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+      if (REPO_RE.test(pr.repo || "")) { a.dataset.repo = pr.repo; }
+      projBox.append(a);
+    });
+    $("#tab-projects").hidden = !projBox.children.length;
+    $("#panel-projects").hidden = true;
+
     // placeholder links ("#") should not jump to the top
     $$('a[href="#"]').forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
 
@@ -295,9 +319,56 @@
     $$(".stat b").forEach((b) => countUp(b, +b.dataset.to, 1200, b.dataset.suffix));
   }
 
+  /* ---------------------------------------------------------
+     GitHub API (cached in sessionStorage for 10 min, fails silently)
+     --------------------------------------------------------- */
+  const GH_TTL = 10 * 60 * 1000;
+
+  async function ghFetch(path) {
+    const key = "bio.gh:" + path;
+    try {
+      const hit = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (hit && Date.now() - hit.t < GH_TTL) return hit.d;
+    } catch { /* storage blocked or corrupt */ }
+    try {
+      const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (!d || typeof d !== "object") return null;
+      try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch { /* ignore */ }
+      return d;
+    } catch { return null; }
+  }
+
+  const pill = (icon, text, cls) => el("li", { class: cls || "" }, el("span", { class: "ico", html: svg(icon) }), el("span", { text }));
+
+  function loadProjectStats() {
+    $$("#projects [data-repo]").forEach(async (card) => {
+      const d = await ghFetch("repos/" + card.dataset.repo);
+      if (!d) return;
+      const meta = $(".p-meta", card);
+      if (Number.isFinite(d.stargazers_count)) meta.append(pill("star", d.stargazers_count.toLocaleString(), "star"));
+      if (typeof d.language === "string" && d.language) meta.append(pill("repo", d.language));
+    });
+  }
+
+  async function loadGithubUser() {
+    const user = String(P.github || "").trim();
+    if (!USER_RE.test(user)) return;
+    const d = await ghFetch("users/" + user);
+    if (!d) return;
+    const row = $("#ghRow");
+    if (Number.isFinite(d.public_repos)) row.append(el("li", {}, el("span", { class: "ico", html: svg("repo") }), el("b", { text: d.public_repos.toLocaleString() }), el("span", { text: "repos" })));
+    if (Number.isFinite(d.followers)) row.append(el("li", {}, el("span", { class: "ico", html: svg("people") }), el("b", { text: d.followers.toLocaleString() }), el("span", { text: "followers" })));
+    const yr = new Date(d.created_at).getFullYear();
+    if (Number.isFinite(yr)) row.append(el("li", {}, el("span", { class: "ico", html: svg("cal") }), el("span", { text: "member since" }), el("b", { text: String(yr) })));
+    row.hidden = !row.children.length;
+  }
+
   function setupTabs() {
     const bar = $("#tabs");
-    const tabs = $$('[role="tab"]', bar);
+    const tabs = $$('[role="tab"]', bar).filter((t) => !t.hidden);
+    bar.style.setProperty("--tabs", tabs.length);
     const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
     function select(i, focus) {
       tabs.forEach((t, j) => {
@@ -307,7 +378,7 @@
       });
       bar.style.setProperty("--tab", i);
       if (focus) tabs[i].focus();
-      if (i === 1) animateStats();
+      if (panels[i].id === "panel-about") animateStats();
     }
     tabs.forEach((t, i) => {
       t.addEventListener("click", () => select(i));
@@ -838,8 +909,54 @@
         vctx.beginPath(); vctx.roundRect ? vctx.roundRect(x, y, bw, hh, r) : vctx.rect(x, y, bw, hh); vctx.fill();
       }
     }
-    return { toggle, drawViz, sizeViz, engine };
+    const toggleMute = () => volIcon.click();
+    return { toggle, toggleMute, drawViz, sizeViz, engine };
   })();
+
+  /* ---------------------------------------------------------
+     Share button + toast, keyboard shortcuts
+     --------------------------------------------------------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+    try {
+      const ta = el("textarea", { readonly: "", "aria-hidden": "true", style: "position:fixed;left:-9999px;top:0;opacity:0" });
+      ta.value = text; document.body.append(ta); ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    } catch { return false; }
+  }
+
+  function setupShare() {
+    $("#shareBtn").addEventListener("click", async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: P.name || "", url: location.href }); return; }
+        catch (e) { if (e && e.name === "AbortError") return; /* otherwise fall back to copy */ }
+      }
+      toast((await copyText(location.href)) ? "คัดลอกลิงก์แล้ว ✓" : "คัดลอกไม่สำเร็จ");
+    });
+  }
+
+  function setupShortcuts() {
+    addEventListener("keydown", (e) => {
+      if (!entered || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      const t = e.target;
+      if (t && t.closest && t.closest("textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+      if (t && t.tagName === "INPUT" && t.type !== "range") return;
+      const k = e.key.toLowerCase();
+      if (k === "m") { e.preventDefault(); player.toggleMute(); }
+      else if (k === "k") { e.preventDefault(); player.toggle(); }
+    });
+  }
 
   /* ---------------------------------------------------------
      Discord presence via Lanyard (https://github.com/Phineas/Lanyard)
@@ -985,6 +1102,8 @@
     setTimeout(startBio, 1100);
     setTimeout(showViews, 700);
     presence && presence.start();
+    loadProjectStats();
+    loadGithubUser();
     await playPromise;
   }
 
@@ -995,6 +1114,8 @@
     setupBackground();
     setupThemePicker();
     setupTabs();
+    setupShare();
+    setupShortcuts();
     setupClock();
     showViews = setupViews($("#views"));
     setupTitleAnimation();

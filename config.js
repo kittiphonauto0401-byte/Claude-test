@@ -51,6 +51,22 @@ window.PROFILE = {
     { emoji: "📬", title: "Contact me",   desc: "ทักมาคุยกันได้เลย",       url: "mailto:you@example.com" },
   ],
 
+  /* ---------- แท็บ Projects ----------
+     emoji = ไอคอนบนการ์ด | title = ชื่อโปรเจกต์ | desc = คำอธิบายสั้นๆ | tags = ป้ายเทคโนโลยี
+     url = ลิงก์เมื่อกดการ์ด
+     repo = (ไม่บังคับ) "เจ้าของ/ชื่อ repo" บน GitHub — ถ้าใส่ จะดึงดาว ★ และภาษามาแสดงบนการ์ดอัตโนมัติ
+     เว้นว่างทั้งอาร์เรย์ (projects: []) = ซ่อนแท็บ Projects */
+  projects: [
+    { emoji: "🌐", title: "Bio Link Page", desc: "หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — หน้านี้เองครับ", tags: ["HTML", "CSS", "JavaScript"], url: "https://github.com/kittiphonauto0401-byte/Claude-test", repo: "kittiphonauto0401-byte/Claude-test" },
+    { emoji: "🤖", title: "Auto Helper", desc: "สคริปต์ช่วยทำงานซ้ำๆ ให้อัตโนมัติ ประหยัดเวลาทุกวัน", tags: ["Python", "Automation"], url: "#" },
+    { emoji: "🎮", title: "Mini Game", desc: "เกมเล็กๆ เล่นบนเบราว์เซอร์ ทำไว้ผ่อนคลายตอนดึก", tags: ["Canvas", "Game"], url: "#" },
+  ],
+
+  /* ---------- GitHub stats (แสดงในแท็บ About) ----------
+     ใส่ username GitHub — จะดึง public repos / followers / ปีที่สมัครมาแสดง
+     เว้นว่าง = ซ่อน */
+  github: "kittiphonauto0401-byte",
+
   /* ---------- แท็บ About ---------- */
   about: {
     text: "ผมชอบสร้างเว็บและเครื่องมือเล็กๆ ที่ใช้งานได้จริง สนใจงานดีไซน์ งานอัตโนมัติ และการเรียนรู้เทคโนโลยีใหม่ๆ อยู่เสมอ",
