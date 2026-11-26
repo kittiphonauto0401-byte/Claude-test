@@ -1,0 +1,94 @@
+/* ==========================================================
+   แก้ข้อมูลของตัวเองที่ไฟล์นี้ไฟล์เดียวได้เลย
+   (ไม่ต้องแตะ HTML / CSS / script.js)
+   ========================================================== */
+window.PROFILE = {
+  /* ---------- ตัวตน ---------- */
+  name: "kittiphon",
+  handle: "kittiphon",            // แสดงเป็น @handle
+  uid: 1,                         // เลขมุมขวาบนของการ์ด (#001)
+  verified: true,                 // ติ๊กถูกข้างชื่อ
+  avatar: "",                     // path หรือ URL รูปโปรไฟล์ — เว้นว่าง = สร้างรูปให้อัตโนมัติ
+
+  /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) */
+  bio: [
+    "สวัสดี ยินดีที่ได้รู้จัก 👋",
+    "นักพัฒนาที่ชอบสร้างอะไรเท่ๆ",
+    "coffee → code → repeat",
+    "night owl 🌙",
+  ],
+
+  location: "Thailand",
+  timezone: "Asia/Bangkok",       // ใช้แสดงนาฬิกาสด (IANA timezone)
+  pronouns: "",                   // เช่น "he/him" — เว้นว่างถ้าไม่แสดง
+
+  /* ---------- แบดจ์ (เอาเมาส์ชี้เพื่อดูคำอธิบาย) ---------- */
+  badges: [
+    { emoji: "💻", label: "Developer" },
+    { emoji: "🎮", label: "Gamer" },
+    { emoji: "🌙", label: "Night owl" },
+    { emoji: "☕", label: "Coffee addict" },
+    { emoji: "⚡", label: "Fast learner" },
+  ],
+
+  /* ---------- ไอคอนโซเชียล ----------
+     icon ที่ใช้ได้: github discord instagram youtube x tiktok twitch spotify
+                    telegram facebook line steam reddit soundcloud snapchat
+                    pinterest threads bluesky  และ  mail (อีเมล) / link (ลิงก์ทั่วไป) */
+  socials: [
+    { icon: "github",    label: "GitHub",    url: "https://github.com/kittiphonauto0401-byte" },
+    { icon: "discord",   label: "Discord",   url: "#" },
+    { icon: "instagram", label: "Instagram", url: "#" },
+    { icon: "youtube",   label: "YouTube",   url: "#" },
+    { icon: "tiktok",    label: "TikTok",    url: "#" },
+    { icon: "line",      label: "LINE",      url: "#" },
+    { icon: "mail",      label: "Email",     url: "mailto:you@example.com" },
+  ],
+
+  /* ---------- ลิงก์ปุ่มกว้าง (แท็บ Links) ---------- */
+  links: [
+    { emoji: "🚀", title: "My Projects",  desc: "ผลงานและโปรเจกต์ทั้งหมด", url: "https://github.com/kittiphonauto0401-byte?tab=repositories" },
+    { emoji: "📬", title: "Contact me",   desc: "ทักมาคุยกันได้เลย",       url: "mailto:you@example.com" },
+  ],
+
+  /* ---------- แท็บ About ---------- */
+  about: {
+    text: "ผมชอบสร้างเว็บและเครื่องมือเล็กๆ ที่ใช้งานได้จริง สนใจงานดีไซน์ งานอัตโนมัติ และการเรียนรู้เทคโนโลยีใหม่ๆ อยู่เสมอ",
+    skills: ["HTML", "CSS", "JavaScript", "Python", "Git", "Automation"],
+    facts: [
+      { emoji: "🎧", text: "ฟังเพลงตอนเขียนโค้ดทุกครั้ง" },
+      { emoji: "🧪", text: "ชอบลองของใหม่ก่อนใคร" },
+      { emoji: "🌏", text: "อยากทำโปรเจกต์ที่คนทั่วโลกใช้" },
+    ],
+    stats: [
+      { value: 12, suffix: "+", label: "Projects" },
+      { value: 3,  suffix: "+", label: "Years coding" },
+      { value: 99, suffix: "%", label: "Coffee" },
+    ],
+  },
+
+  /* ---------- Discord แบบ real-time (ผ่าน Lanyard) ----------
+     1) เข้าเซิร์ฟเวอร์ https://discord.gg/lanyard  2) ใส่ Discord User ID ของตัวเอง
+     (เปิด Developer Mode → คลิกขวาที่ตัวเอง → Copy User ID)
+     เว้นว่าง = ไม่แสดงการ์ด   | ลองดูหน้าตาการ์ดได้โดยเติม ?demo ท้าย URL */
+  discord: { id: "" },
+
+  /* ---------- เพลง ----------
+     src เว้นว่าง = เพลง lo-fi ambient ที่สร้างสดในเบราว์เซอร์ (ไม่ต้องมีไฟล์เสียง)
+     ใส่ path ไฟล์ของตัวเองได้ เช่น "assets/song.mp3" */
+  music: {
+    title: "Midnight Drive",
+    artist: "generated live · lo-fi",
+    src: "",
+    volume: 0.35,
+    autoplay: true,               // เริ่มเล่นตอนกด "click to enter"
+  },
+
+  /* ---------- พื้นหลัง ----------
+     image / video = path หรือ URL (เว้นว่างใช้พื้นหลังแอนิเมชันเริ่มต้น) */
+  background: { image: "", video: "", dim: 0.45 },
+
+  theme: "violet",                // violet | ocean | rose | emerald | sunset
+  titleAnimation: true,           // ชื่อแท็บเบราว์เซอร์พิมพ์ดีดแบบ gun.lol
+  views: { base: 0 },             // ตัวนับนี้นับในเบราว์เซอร์ของผู้ชมแต่ละคน (ไม่ใช่ยอดรวมจริง)
+};
