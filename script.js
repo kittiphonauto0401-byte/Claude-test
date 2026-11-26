@@ -824,12 +824,12 @@
      prefetch ตอนเบราว์เซอร์ว่างหลังเข้าหน้า + โหลดทันทีที่พลิกบัตรครั้งแรก; โหลดไม่ได้ = โชว์ URL เป็นตัวอักษรแทน (ไม่พังเลย์เอาต์)
      วาดเป็นโหนด <rect> (รวมโมดูลมืดที่ติดกันในแถวเดียวเป็นแท่งเดียว) */
   const QR_SRC = "vendor/qrcode-generator.js";
-  let qrDone = false, qrTries = 0, qrWait = null;
+  let qrDone = false, qrTries = 0, qrWait = null, qrLast = 0;
   function loadQrLib() {
     if (window.qrcode) return Promise.resolve(true);
     if (qrWait) return qrWait;
-    if (qrTries >= 2) return Promise.resolve(false);           // ลองซ้ำได้อีกครั้งตอนพลิกครั้งถัดไป แล้วเลิก (ไม่ยิงซ้ำรัว)
-    qrTries++;
+    if (qrTries >= 2 && Date.now() - qrLast < 8000) return Promise.resolve(false);   // สองครั้งแรกลองได้ทันที (prefetch + พลิก); หลังนั้นเว้น 8 วินาที (เน็ตหลุดชั่วคราวแล้วกลับมา → พลิกอีกทีได้ QR; ไม่ยิงซ้ำรัว)
+    qrTries++; qrLast = Date.now();
     qrWait = new Promise((resolve) => {
       const sc = document.createElement("script");
       sc.src = QR_SRC; sc.async = true;
@@ -901,14 +901,18 @@
   /* vCard 3.0: ชื่อ, ชื่อเล่น (= handle), ตำแหน่ง, อีเมล/โทรจากลิงก์ mailto:/tel:, URL ของหน้านี้, โซเชียลทุกอันที่เป็น http(s) เป็นฟิลด์ URL พร้อมป้ายชื่อ
      — บรรทัดจบด้วย CRLF และพับบรรทัดที่ 75 ไบต์ตามมาตรฐาน */
   function buildVcard() {
-    const esc = (v) => String(v).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    const ctl = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u2028\u2029]/g;      // ตัวควบคุม (รวม CR เดี่ยวๆ) ทำให้บรรทัดแตก/ฉีดฟิลด์ได้
+    const esc = (v) => String(v).replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(ctl, "").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    const raw = (v) => String(v).replace(/[\r\n]/g, "").replace(ctl, "");                // ค่า URL: ไม่ต้อง escape แต่ห้ามมีตัวขึ้นบรรทัดใหม่
+    const dec = (v) => { try { return decodeURIComponent(v); } catch { return v; } };   // %zz ในลิงก์ mailto:/tel: ต้องไม่ทำให้ทั้งไฟล์พัง
     const enc = new TextEncoder();
+    // พับที่ 75 ไบต์ทีละ "ตัวอักษรที่มองเห็น" (ฐาน + สระ/วรรณยุกต์ที่ประกอบ, emoji ZWJ) — ไม่ตัดกลาง UTF-8 และไม่แยกเครื่องหมายผสมไปขึ้นบรรทัดใหม่
     const fold = (line) => {
       let out = "", bytes = 0;
-      for (const ch of line) {
-        const b = enc.encode(ch).length;
+      for (const g of graphemes(line).flatMap((x) => (enc.encode(x).length > 74 ? Array.from(x) : [x]))) {
+        const b = enc.encode(g).length;
         if (bytes + b > 75) { out += "\r\n "; bytes = 1; }
-        out += ch; bytes += b;
+        out += g; bytes += b;
       }
       return out;
     };
@@ -919,15 +923,15 @@
     const tel = all.map(urlOf).find((u) => /^tel:/i.test(u));
     const L = ["BEGIN:VCARD", "VERSION:3.0", "N:;" + esc(name) + ";;;", "FN:" + esc(name), "NICKNAME:" + esc(handle),
       "TITLE:" + esc(role ? role + " (@" + handle + ")" : "@" + handle)];
-    if (mail) { const a = decodeURIComponent(mail.slice(7).split("?")[0]).trim(); if (a) L.push("EMAIL;TYPE=INTERNET:" + esc(a)); }
-    if (tel) { const a = decodeURIComponent(tel.slice(4)).trim(); if (a) L.push("TEL;TYPE=CELL:" + esc(a)); }
-    L.push("URL:" + siteUrl());
+    if (mail) { const a = dec(mail.slice(7).split("?")[0]).trim(); if (a) L.push("EMAIL;TYPE=INTERNET:" + esc(a)); }
+    if (tel) { const a = dec(tel.slice(4)).trim(); if (a) L.push("TEL;TYPE=CELL:" + esc(a)); }
+    L.push("URL:" + raw(siteUrl()));
     let k = 0;
     (P.socials || []).forEach((sc) => {
       const u = urlOf(sc);
       if (!/^https?:\/\//i.test(u)) return;
       k++;
-      L.push(`item${k}.URL:${u}`, `item${k}.X-ABLabel:${esc(tx(sc.label) || sc.icon || "link")}`);
+      L.push(`item${k}.URL:${raw(u)}`, `item${k}.X-ABLabel:${esc(tx(sc.label) || sc.icon || "link")}`);
     });
     if (tx(P.location)) L.push("NOTE:" + esc(tx(P.location)));
     L.push("END:VCARD");
@@ -1050,6 +1054,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* Safari 16.4+: เล่นได้แม้เปิดสวิตช์เงียบ */ }
       const ctx = (this.ctx = new AC());
+      ctx.addEventListener("statechange", () => this.halted());
       this.master = ctx.createGain(); this.master.gain.value = 0;
       this.bus = ctx.createGain(); this.bus.gain.value = 0.9;
       this.tone = ctx.createBiquadFilter(); this.tone.type = "lowpass"; this.tone.frequency.value = this.T.cutoff; this.tone.Q.value = 0.3;
@@ -1280,6 +1285,14 @@
       while (this.next < this.ctx.currentTime + 0.35) { this.step(this.n++, this.next); this.next += this.stepDur; }
     }
 
+    /* ระบบหยุด context เอง (iOS interrupted: สายเข้า/แท็บถูกพัก, suspend จากข้างนอก) ขณะที่เรายังถือว่าเล่นอยู่ → ปรับสถานะเป็น "หยุด"
+       ปุ่ม Play จะได้เล่นต่อได้ด้วยการกดครั้งเดียว (ไม่ใช่ต้องกด Pause ก่อน) — การ suspend จาก pause() ตั้ง playing=false ไว้ก่อนแล้ว จึงไม่เข้าเงื่อนไขนี้ */
+    halted() {
+      if (!this.playing || !this.ctx || this.ctx.state === "running") return;
+      this.playing = false;
+      clearTimeout(this.sus); clearInterval(this.timer); this.timer = 0;
+      if (this.onhalt) this.onhalt();
+    }
     gain() { return 1.6 * Math.pow(this.level, 0.7); }
     fade(to) { this.master.gain.setTargetAtTime(to, this.ctx.currentTime, 0.08); }
 
@@ -1309,6 +1322,8 @@
       this.playing = false; this.analyser = null; this.wired = false; this.failed = false;
       this.el.addEventListener("error", () => { this.failed = true; });
       if (onEnd) this.el.addEventListener("ended", onEnd);
+      // ระบบสั่งหยุดเอง (ถอดหูฟัง, สายเข้า, ปุ่มสื่อของเบราว์เซอร์) → สถานะ/ปุ่มต้องตามจริง; pause() ของเรา และตอนเพลงจบ ไม่เข้าเงื่อนไข
+      this.el.addEventListener("pause", () => { if (this.playing && !this.el.ended) { this.playing = false; if (this.onhalt) this.onhalt(); } });
       this.sameOrigin = false;
       try { this.sameOrigin = /^https?:$/.test(location.protocol) && new URL(src, location.href).origin === location.origin; } catch { /* ignore */ }
     }
@@ -1356,9 +1371,12 @@
     const startVol = M.volume ?? 0.35;
     function engineOf(i) {
       const it = list[i];
-      if (it.kind === "synth") return synth || (synth = new Synth({ ...M, volume: +vol.value || startVol }));
+      if (it.kind === "synth") {
+        if (!synth) { synth = new Synth({ ...M, volume: +vol.value || startVol }); const me = synth; me.onhalt = () => { if (synth === me) paint(); }; }
+        return synth;
+      }
       let e = files.get(i);
-      if (!e) { e = new FileTrack(it.src, +vol.value || startVol, list.length < 2, () => go(1)); files.set(i, e); }
+      if (!e) { e = new FileTrack(it.src, +vol.value || startVol, list.length < 2, () => go(1)); e.onhalt = () => { if (engine === e) paint(); }; files.set(i, e); }
       return e;
     }
     let engine = engineOf(0);
@@ -1498,7 +1516,7 @@
     }
     mini.addEventListener("click", () => setCollapsed(false, true));
     collapseBtn.addEventListener("click", () => setCollapsed(true, true));
-    const onCompact = (e) => setCollapsed(e.matches);
+    const onCompact = (e) => setCollapsed(e.matches, box.contains(document.activeElement));   // โฟกัสอยู่ในเครื่องเล่น → ย้ายไปปุ่มที่ยังมองเห็น (ไม่หลุดไป body ตอนปุ่มเดิมถูกซ่อน)
     if (mqCompact.addEventListener) mqCompact.addEventListener("change", onCompact); else mqCompact.addListener(onCompact);
     setCollapsed(mqCompact.matches);
 
@@ -1599,7 +1617,8 @@
       const t = e.target;
       if (t && t.closest && t.closest("textarea, select, [contenteditable]:not([contenteditable=false])")) return;
       if (t && t.tagName === "INPUT" && t.type !== "range") return;
-      const k = e.key.toLowerCase();
+      // เลย์เอาต์ภาษาไทย (และอื่นๆ) ให้ e.key เป็นอักษรที่ไม่ใช่ a-z → ถอยไปใช้ตำแหน่งปุ่มจริง (e.code = KeyF ฯลฯ) ให้คีย์ลัดใช้ได้โดยไม่ต้องสลับแป้น
+      const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^\p{L}$/u.test(e.key) && /^Key[A-Z]$/.test(e.code || "") ? e.code.slice(3).toLowerCase() : "";
       if (k === "m") { e.preventDefault(); player.toggleMute(); }
       else if (k === "k") { e.preventDefault(); player.toggle(); }
       else if (k === "n") { e.preventDefault(); player.next(); }
