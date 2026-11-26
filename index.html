@@ -30,7 +30,7 @@
 <body>
 
   <!-- ===== Tap to enter (ทั้งหน้าถูก inert จนกว่าจะกด — ดู enter() ใน script.js) ===== -->
-  <div class="splash-wrap" id="splashWrap" role="region" aria-label="Welcome" lang="en">
+  <div class="splash-wrap" id="splashWrap" role="region" aria-label="ยินดีต้อนรับ" data-i18n-aria="welcome">
     <button id="splash" class="splash" type="button">
       <span class="sp-pass" aria-hidden="true">
         <i class="sp-strap"></i>
@@ -41,9 +41,9 @@
           <i class="sp-line"></i><i class="sp-line short"></i>
         </span>
       </span>
-      <span class="sr-only">tap to pick up your pass</span>
+      <span class="sr-only" data-i18n="splashLine">แตะเพื่อหยิบบัตรของคุณ</span>
       <span class="splash-text" aria-hidden="true"><span id="splashTyped"></span><i class="caret"></i></span>
-      <small lang="th">♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด</small>
+      <small data-i18n="splashHint">♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด</small>
     </button>
   </div>
 
@@ -55,10 +55,12 @@
   </div>
 
   <!-- ===== Theme picker (ลำดับ DOM = ลำดับโฟกัส: share → toggle → swatches; ตำแหน่งบนจอจัดด้วย order) ===== -->
-  <aside class="themes reveal" style="--i:12" aria-label="Theme and share" lang="en">
-    <button class="share-btn tip" id="shareBtn" type="button" aria-label="Share" data-tip="Share"><span class="ico" data-icon="share"></span></button>
-    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Change theme" aria-expanded="false" aria-controls="themeList"></button>
-    <div class="theme-list" id="themeList" role="radiogroup" aria-label="Theme"></div>
+  <aside class="themes reveal" style="--i:12" aria-label="Theme and share" data-i18n-aria="themeAside">
+    <button class="share-btn tip" id="shareBtn" type="button" aria-label="Share" data-tip="Share" data-i18n-aria="share" data-i18n-tip="share"><span class="ico" data-icon="share"></span></button>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Change theme" data-i18n-aria="themeChange" aria-expanded="false" aria-controls="themeList"></button>
+    <div class="theme-list" id="themeList" role="radiogroup" aria-label="Theme" data-i18n-aria="theme"></div>
+    <!-- แท็บป้าย "TH | EN" สลับภาษา (ตัวอักษรบนป้ายเป็นรหัสภาษา จึงมี lang="en" ตายตัว; ชื่อที่เข้าถึงได้เปลี่ยนตามภาษา) -->
+    <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language"><span class="lg" aria-hidden="true" lang="en"><b class="lg-th">TH</b> <b class="lg-en">EN</b></span></button>
   </aside>
 
   <!-- ===== Main ===== -->
@@ -66,7 +68,7 @@
     <div class="layout">
 
       <!-- Badge on a lanyard -->
-      <section class="badge-zone" aria-label="Profile">
+      <section class="badge-zone" aria-label="Profile" data-i18n-aria="profile">
         <div class="hang" id="hang">
           <div class="pendulum" id="pendulum">
             <div class="strap" aria-hidden="true"><span class="strap-text" id="strapText"></span></div>
@@ -79,8 +81,10 @@
                 <rect x="19" y="52" width="22" height="9" rx="3" class="clip-hole"/>
                 <path d="M16 47h28" class="clip-shine"/>
               </svg>
-              <article class="badge" id="badge">
+              <div class="flipper" id="flipper">
+              <article class="badge face front" id="badge">
                 <i class="slot" aria-hidden="true"></i>
+                <button class="flip-btn tip" id="flipFront" type="button" aria-label="Flip the badge to see the back" data-tip="Flip" data-i18n-aria="flipToBack" data-i18n-tip="flip"><span class="ico" data-icon="flip"></span></button>
                 <header class="band"><b id="badgeLabel">ALL ACCESS</b><span class="mono" id="bandYear">★</span></header>
 
                 <div class="b-main">
@@ -89,15 +93,15 @@
                     <span class="status" id="status" hidden></span>
                   </figure>
                   <div class="b-side">
-                    <p class="idno tip" data-tip="User ID" lang="en"><span class="lbl">ID NO.</span><b class="mono" id="uid">001</b></p>
-                    <p class="entries tip" data-tip="Profile views" lang="en"><span class="lbl">ENTRIES</span><b class="mono" id="views">0</b><span class="sr-only"> profile views</span></p>
+                    <p class="idno tip" data-tip="User ID" data-i18n-tip="userId" lang="en"><span class="lbl">ID NO.</span><b class="mono" id="uid">001</b></p>
+                    <p class="entries tip" data-tip="Profile views" data-i18n-tip="views" lang="en"><span class="lbl">ENTRIES</span><b class="mono" id="views">0</b><span class="sr-only" data-i18n="viewsSr" data-i18n-lang> profile views</span></p>
                     <div class="stamp" id="stamp" aria-hidden="true"><span id="stampText">STAFF</span></div>
                   </div>
                 </div>
 
                 <h1 class="name">
                   <span class="name-text" id="name"></span>
-                  <span class="verified tip" id="verified" data-tip="Verified" role="img" aria-label="Verified" lang="en"><span class="ico" data-icon="verified"></span></span>
+                  <span class="verified tip" id="verified" data-tip="Verified" role="img" aria-label="Verified" data-i18n-tip="verified" data-i18n-aria="verified"><span class="ico" data-icon="verified"></span></span>
                 </h1>
                 <p class="handle mono" id="handle"></p>
                 <p class="role" id="role"></p>
@@ -110,8 +114,8 @@
                 <hr class="perf">
 
                 <ul class="meta">
-                  <li id="metaLoc" class="tip" data-tip="Location"><span class="ico" data-icon="pin"></span><span></span></li>
-                  <li id="metaTime" class="tip" data-tip="Local time"><span class="ico" data-icon="clock"></span><span class="sr-only" lang="en">Local time </span><span class="mono"></span></li>
+                  <li id="metaLoc" class="tip" data-tip="Location" data-i18n-tip="location"><span class="ico" data-icon="pin"></span><span></span></li>
+                  <li id="metaTime" class="tip" data-tip="Local time" data-i18n-tip="localTime"><span class="ico" data-icon="clock"></span><span class="sr-only" data-i18n="localTimeSr">Local time </span><span class="mono"></span></li>
                   <li id="metaPro" hidden><span class="ico" data-icon="user"></span><span></span></li>
                 </ul>
 
@@ -122,6 +126,24 @@
 
                 <ul class="badges" id="badges"></ul>
               </article>
+
+              <!-- ด้านหลังบัตร: QR ของหน้านี้ + "ส่งคืนที่ @handle" + ตัวอักษรเล็ก + ปุ่มบันทึกรายชื่อ (.vcf) — ซ่อน/inert จนกว่าจะพลิก -->
+              <article class="badge face back face-off" id="badgeBack" aria-label="Back of badge" data-i18n-aria="badgeBack" inert aria-hidden="true">
+                <i class="slot" aria-hidden="true"></i>
+                <button class="flip-btn tip" id="flipBack" type="button" aria-label="Flip the badge back to the front" data-tip="Flip" data-i18n-aria="flipToFront" data-i18n-tip="flip"><span class="ico" data-icon="flip"></span></button>
+                <div class="mag" aria-hidden="true"></div>
+                <p class="ret-lbl lbl" id="retLbl" data-i18n="ret">IF FOUND, PLEASE RETURN TO</p>
+                <p class="ret-name" id="retName"></p>
+                <div class="back-row">
+                  <figure class="qr-box">
+                    <svg id="qr" class="qr" role="img" aria-label="QR code" preserveAspectRatio="xMidYMid meet"></svg>
+                    <figcaption class="qr-cap mono" id="qrCap"></figcaption>
+                  </figure>
+                  <ol class="fine mono" id="fine"></ol>
+                </div>
+                <button class="save-btn" id="saveBtn" type="button"><span class="ico" data-icon="download"></span><span data-i18n="save">Save contact</span></button>
+              </article>
+              </div>
             </div>
           </div>
         </div>
@@ -130,16 +152,16 @@
       <!-- Board: status note + paper sheet -->
       <div class="board">
         <!-- Discord presence (Lanyard) -->
-        <aside class="presence reveal" id="presence" hidden style="--i:10" aria-label="Discord status"></aside>
+        <aside class="presence reveal" id="presence" hidden style="--i:10" aria-label="Discord status" data-i18n-aria="discord"></aside>
 
         <div class="sheet reveal" style="--i:5">
           <i class="tape t1" aria-hidden="true"></i><i class="tape t2" aria-hidden="true"></i>
 
-          <div class="tabs" id="tabs" role="tablist" aria-label="Sections" lang="en">
+          <div class="tabs" id="tabs" role="tablist" aria-label="Sections" data-i18n-aria="sections">
             <i class="tab-ind" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M1 6.5C14 2.5 22 8 38 5S64 3 78 6.2 93 4 99 5.5" vector-effect="non-scaling-stroke"/></svg></i>
-            <button id="tab-links" role="tab" type="button" aria-controls="panel-links" aria-selected="true">Links</button>
-            <button id="tab-projects" role="tab" type="button" aria-controls="panel-projects" aria-selected="false" tabindex="-1">Projects</button>
-            <button id="tab-about" role="tab" type="button" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button>
+            <button id="tab-links" role="tab" type="button" aria-controls="panel-links" aria-selected="true" data-i18n="tabLinks">Links</button>
+            <button id="tab-projects" role="tab" type="button" aria-controls="panel-projects" aria-selected="false" tabindex="-1" data-i18n="tabProjects">Projects</button>
+            <button id="tab-about" role="tab" type="button" aria-controls="panel-about" aria-selected="false" tabindex="-1" data-i18n="tabAbout">About</button>
           </div>
 
           <div class="panels">
@@ -157,26 +179,29 @@
               <div class="stats" id="stats"></div>
               <ul class="gh-row mono" id="ghRow" hidden aria-label="GitHub"></ul>
               <div class="about-sec" id="skillsSec">
-                <h2 class="sec" lang="en">Skills</h2>
+                <h2 class="sec" data-i18n="skills">Skills</h2>
                 <ul class="chips" id="skills"></ul>
               </div>
               <div class="about-sec" id="factsSec">
-                <h2 class="sec" lang="en">Fun facts</h2>
+                <h2 class="sec" data-i18n="facts">Fun facts</h2>
                 <ul class="facts" id="facts"></ul>
               </div>
             </section>
           </div>
 
-          <footer class="foot mono">© <span id="year"></span> <span id="footName"></span> · <span lang="en">made with</span> <span class="heart" aria-label="love" role="img" lang="en">♥</span></footer>
+          <footer class="foot mono">© <span id="year"></span> <span id="footName"></span> · <span data-i18n="madeWith">made with</span> <span class="heart" aria-label="love" role="img" data-i18n-aria="love">♥</span></footer>
         </div>
 
         <!-- ===== Music player: cassette (เดสก์ท็อป: sticky ใต้กระดาษ / มือถือ: แถบ fixed ล่างจอ) ===== -->
-        <div class="player" id="player" role="region" aria-label="Music player" lang="en">
+        <div class="player" id="player" role="region" aria-label="Music player" data-i18n-aria="player">
+          <!-- จอเตี้ย (โทรศัพท์): เครื่องเล่นเริ่มแบบย่อเป็นปุ่มกลมรูปตลับเทป — แตะเพื่อขยายเป็นแถบ -->
+          <button class="pl-mini" id="plMini" type="button" aria-expanded="false" aria-controls="plBar"><svg class="mini-reels" viewBox="0 0 40 24" aria-hidden="true"><g class="mr"><circle cx="11" cy="12" r="8.5" class="reel-tape"/><circle cx="11" cy="12" r="4.4" class="reel-hub"/><path d="M11 8.4v1.8M11 13.8v1.8M7.4 12h1.8M12.8 12h1.8" class="reel-spoke"/></g><g class="mr"><circle cx="29" cy="12" r="8.5" class="reel-tape"/><circle cx="29" cy="12" r="4.4" class="reel-hub"/><path d="M29 8.4v1.8M29 13.8v1.8M25.4 12h1.8M30.8 12h1.8" class="reel-spoke"/></g></svg><span class="mini-state ico" id="miniState" aria-hidden="true"></span></button>
+          <div class="pl-bar" id="plBar">
           <div class="cassette">
             <div class="label">
               <div class="track">
-                <b id="trackTitle" lang="th"></b>
-                <span id="trackArtist" class="mono" lang="th"></span>
+                <b id="trackTitle"></b>
+                <span id="trackArtist" class="mono"></span>
               </div>
               <canvas id="vu" class="vu" width="60" height="34" aria-hidden="true"></canvas>
             </div>
@@ -186,23 +211,30 @@
               <svg class="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" class="reel-tape"/><circle cx="12" cy="12" r="5.2" class="reel-hub"/><path d="M12 7.6v2.2M12 14.2v2.2M7.6 12h2.2M14.2 12h2.2" class="reel-spoke"/></svg>
             </div>
           </div>
-          <button class="pbtn" id="playBtn" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
-          <div class="vol tip" data-tip="Volume">
+          <div class="deck-keys">
+            <button class="tbtn" id="prevBtn" type="button" aria-label="Previous track" data-i18n-aria="prevTrack"><span class="ico" data-icon="prev"></span></button>
+            <button class="pbtn" id="playBtn" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
+            <button class="tbtn" id="nextBtn" type="button" aria-label="Next track" data-i18n-aria="nextTrack"><span class="ico" data-icon="next"></span></button>
+          </div>
+          <div class="vol tip" data-tip="Volume" data-i18n-tip="volume">
             <button class="vbtn ico" id="volIcon" type="button" aria-label="Mute" data-icon="volume"></button>
-            <input id="vol" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume">
+            <input id="vol" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume" data-i18n-aria="volume">
+          </div>
+          <button class="pl-collapse" id="plCollapse" type="button" aria-label="Collapse player" data-i18n-aria="collapse"><span class="ico" data-icon="down"></span></button>
           </div>
         </div>
       </div>
 
     </div>
 
-    <div class="toast" id="toast" role="status" aria-live="polite" lang="th"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>
 
   <noscript><p style="position:fixed;inset:auto 0 24px;text-align:center;color:#aaa;font:14px sans-serif">Please enable JavaScript to view this profile.</p></noscript>
 
   <script src="icons.js"></script>
   <script src="config.js"></script>
+  <script src="vendor/qrcode-generator.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

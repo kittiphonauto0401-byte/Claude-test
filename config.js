@@ -1,22 +1,37 @@
 /* ==========================================================
    แก้ข้อมูลของตัวเองที่ไฟล์นี้ไฟล์เดียวได้เลย
    (ไม่ต้องแตะ HTML / CSS / script.js)
+
+   สองภาษา (TH / EN): ข้อความใดๆ จะเขียนเป็นสตริงธรรมดา "..." (แสดงเหมือนกันทั้งสองภาษา)
+   หรือเป็น { th: "...", en: "..." } ก็ได้ เช่น role: { th: "นักพัฒนา", en: "Developer" }
+   (ถ้าขาดภาษาใดภาษาหนึ่ง จะใช้อีกภาษาแทน) — ใช้ได้กับ role, bio, location, badges, label ของโซเชียล,
+   links, projects, about (text / skills / facts / stats) และชื่อเพลง
    ========================================================== */
 window.PROFILE = {
+  /* ---------- ภาษา ----------
+     "th" (ค่าเริ่มต้น) | "en" | "auto" = ตามภาษาของเบราว์เซอร์ (ขึ้นต้น th = ไทย นอกนั้น = อังกฤษ)
+     ผู้เข้าชมสลับเองได้ที่ป้าย TH | EN มุมขวาบน — ภาษาที่เลือกเองจะถูกจำไว้ (ถ้าไม่เลือก ใช้ค่านี้เสมอ) */
+  lang: "th",
+
   /* ---------- ตัวตน ---------- */
   name: "kittiphon",
   handle: "kittiphon",            // แสดงเป็น @handle
   uid: 1,                         // เลข ID NO. ที่พิมพ์บนบัตร (001) และใช้ทำบาร์โค้ด
   verified: true,                 // ติ๊กถูกข้างชื่อ
-  role: "Developer",              // บรรทัดตำแหน่งใต้ @handle บนบัตร
+  role: { th: "นักพัฒนา", en: "Developer" },   // บรรทัดตำแหน่งใต้ @handle บนบัตร (และเป็น "ตำแหน่ง" ในไฟล์รายชื่อ .vcf)
   badgeLabel: "ALL ACCESS",       // ข้อความบนแถบสีของบัตร
   stamp: "STAFF",                 // ข้อความบนตราประทับที่เอียงๆ ข้างรูป
   avatar: "",                     // path หรือ URL รูปโปรไฟล์ — เว้นว่าง = สร้างรูปให้อัตโนมัติ
 
-  /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) — เว้นว่างทั้งอาร์เรย์ (bio: []) = ซ่อนแถบนี้ */
+  /* ด้านหลังบัตร (กดปุ่มพลิก หรือกด F): QR code ชี้ไปที่ URL ของหน้านี้โดยอัตโนมัติ (ตัด #hash และ ?query)
+     ถ้าจะให้ QR ชี้ที่อื่น (เช่น โดเมนจริงหลังเผยแพร่) ใส่ URL เต็มที่นี่ — ต้องขึ้นต้นด้วย http:// หรือ https:// */
+  siteUrl: "",
+
+  /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) — เว้นว่างทั้งอาร์เรย์ (bio: []) = ซ่อนแถบนี้
+     เป็นอาร์เรย์ของสตริง/{th,en} หรือแยกภาษาทั้งอาร์เรย์: bio: { th: [...], en: [...] } ก็ได้ */
   bio: [
-    "สวัสดี ยินดีที่ได้รู้จัก 👋",
-    "นักพัฒนาที่ชอบสร้างอะไรเท่ๆ",
+    { th: "สวัสดี ยินดีที่ได้รู้จัก 👋", en: "Hi, nice to meet you 👋" },
+    { th: "นักพัฒนาที่ชอบสร้างอะไรเท่ๆ", en: "a developer who likes building cool things" },
     "coffee → code → repeat",
     "night owl 🌙",
   ],
@@ -27,17 +42,18 @@ window.PROFILE = {
 
   /* ---------- แบดจ์ = สติกเกอร์ไดคัทที่แปะขอบล่างบัตร (เอาเมาส์ชี้เพื่อดูคำอธิบาย) ---------- */
   badges: [
-    { emoji: "💻", label: "Developer" },
-    { emoji: "🎮", label: "Gamer" },
-    { emoji: "🌙", label: "Night owl" },
-    { emoji: "☕", label: "Coffee addict" },
-    { emoji: "⚡", label: "Fast learner" },
+    { emoji: "💻", label: { th: "นักพัฒนา", en: "Developer" } },
+    { emoji: "🎮", label: { th: "เกมเมอร์", en: "Gamer" } },
+    { emoji: "🌙", label: { th: "นกฮูกยามดึก", en: "Night owl" } },
+    { emoji: "☕", label: { th: "ติดกาแฟ", en: "Coffee addict" } },
+    { emoji: "⚡", label: { th: "เรียนรู้ไว", en: "Fast learner" } },
   ],
 
   /* ---------- ไอคอนโซเชียล ----------
      icon ที่ใช้ได้: github discord instagram youtube x tiktok twitch spotify
                     telegram facebook line steam reddit soundcloud snapchat
-                    pinterest threads bluesky  และ  mail (อีเมล) / link (ลิงก์ทั่วไป) */
+                    pinterest threads bluesky  และ  mail (อีเมล) / link (ลิงก์ทั่วไป)
+     ลิงก์ https:// ทุกอันจะถูกใส่ในไฟล์รายชื่อ (.vcf) ที่ปุ่ม "Save contact" ด้านหลังบัตรด้วย; mailto: ใช้เป็นอีเมลในไฟล์นั้น */
   socials: [
     { icon: "github",    label: "GitHub",    url: "https://github.com/kittiphonauto0401-byte" },
     { icon: "discord",   label: "Discord",   url: "#" },
@@ -45,13 +61,13 @@ window.PROFILE = {
     { icon: "youtube",   label: "YouTube",   url: "#" },
     { icon: "tiktok",    label: "TikTok",    url: "#" },
     { icon: "line",      label: "LINE",      url: "#" },
-    { icon: "mail",      label: "Email",     url: "mailto:you@example.com" },
+    { icon: "mail",      label: { th: "อีเมล", en: "Email" }, url: "mailto:you@example.com" },
   ],
 
   /* ---------- ลิงก์ปุ่มกว้าง (แท็บ Links) ---------- */
   links: [
-    { emoji: "🚀", title: "My Projects",  desc: "ผลงานและโปรเจกต์ทั้งหมด", url: "https://github.com/kittiphonauto0401-byte?tab=repositories" },
-    { emoji: "📬", title: "Contact me",   desc: "ทักมาคุยกันได้เลย",       url: "mailto:you@example.com" },
+    { emoji: "🚀", title: { th: "ผลงานของฉัน", en: "My Projects" }, desc: { th: "ผลงานและโปรเจกต์ทั้งหมด", en: "All my work and projects" }, url: "https://github.com/kittiphonauto0401-byte?tab=repositories" },
+    { emoji: "📬", title: { th: "ติดต่อฉัน", en: "Contact me" },     desc: { th: "ทักมาคุยกันได้เลย", en: "Say hi any time" },             url: "mailto:you@example.com" },
   ],
 
   /* ---------- แท็บ Projects ----------
@@ -62,9 +78,9 @@ window.PROFILE = {
      (ทุกแท็บซ่อนเองเมื่อไม่มีเนื้อหา — เหลือแท็บเดียวจะซ่อนแถบแท็บ)
      url รับเฉพาะ https: http: mailto: tel: # และลิงก์ในเว็บ (relative) — แบบอื่น เช่น javascript: จะถูกเปลี่ยนเป็น # */
   projects: [
-    { emoji: "🌐", title: "Bio Link Page", desc: "หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — หน้านี้เองครับ", tags: ["HTML", "CSS", "JavaScript"], url: "https://github.com/kittiphonauto0401-byte/Claude-test", repo: "kittiphonauto0401-byte/Claude-test" },
-    { emoji: "🤖", title: "Auto Helper", desc: "สคริปต์ช่วยทำงานซ้ำๆ ให้อัตโนมัติ ประหยัดเวลาทุกวัน", tags: ["Python", "Automation"], url: "#" },
-    { emoji: "🎮", title: "Mini Game", desc: "เกมเล็กๆ เล่นบนเบราว์เซอร์ ทำไว้ผ่อนคลายตอนดึก", tags: ["Canvas", "Game"], url: "#" },
+    { emoji: "🌐", title: "Bio Link Page", desc: { th: "หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — หน้านี้เองครับ", en: "A gun.lol-style personal profile page — this very page" }, tags: ["HTML", "CSS", "JavaScript"], url: "https://github.com/kittiphonauto0401-byte/Claude-test", repo: "kittiphonauto0401-byte/Claude-test" },
+    { emoji: "🤖", title: "Auto Helper", desc: { th: "สคริปต์ช่วยทำงานซ้ำๆ ให้อัตโนมัติ ประหยัดเวลาทุกวัน", en: "Scripts that automate repetitive work and save time every day" }, tags: ["Python", "Automation"], url: "#" },
+    { emoji: "🎮", title: "Mini Game", desc: { th: "เกมเล็กๆ เล่นบนเบราว์เซอร์ ทำไว้ผ่อนคลายตอนดึก", en: "A tiny browser game made for winding down late at night" }, tags: ["Canvas", "Game"], url: "#" },
   ],
 
   /* ---------- GitHub stats (แสดงในแท็บ About) ----------
@@ -74,17 +90,20 @@ window.PROFILE = {
 
   /* ---------- แท็บ About ---------- */
   about: {
-    text: "ผมชอบสร้างเว็บและเครื่องมือเล็กๆ ที่ใช้งานได้จริง สนใจงานดีไซน์ งานอัตโนมัติ และการเรียนรู้เทคโนโลยีใหม่ๆ อยู่เสมอ",
-    skills: ["HTML", "CSS", "JavaScript", "Python", "Git", "Automation"],
+    text: {
+      th: "ผมชอบสร้างเว็บและเครื่องมือเล็กๆ ที่ใช้งานได้จริง สนใจงานดีไซน์ งานอัตโนมัติ และการเรียนรู้เทคโนโลยีใหม่ๆ อยู่เสมอ",
+      en: "I like building small web things and tools that actually get used. Always curious about design, automation and learning new tech.",
+    },
+    skills: ["HTML", "CSS", "JavaScript", "Python", "Git", { th: "งานอัตโนมัติ", en: "Automation" }],
     facts: [
-      { emoji: "🎧", text: "ฟังเพลงตอนเขียนโค้ดทุกครั้ง" },
-      { emoji: "🧪", text: "ชอบลองของใหม่ก่อนใคร" },
-      { emoji: "🌏", text: "อยากทำโปรเจกต์ที่คนทั่วโลกใช้" },
+      { emoji: "🎧", text: { th: "ฟังเพลงตอนเขียนโค้ดทุกครั้ง", en: "Always codes with music on" } },
+      { emoji: "🧪", text: { th: "ชอบลองของใหม่ก่อนใคร", en: "First in line to try new stuff" } },
+      { emoji: "🌏", text: { th: "อยากทำโปรเจกต์ที่คนทั่วโลกใช้", en: "Wants to ship something the whole world uses" } },
     ],
     stats: [
-      { value: 12, suffix: "+", label: "Projects" },
-      { value: 3,  suffix: "+", label: "Years coding" },
-      { value: 99, suffix: "%", label: "Coffee" },
+      { value: 12, suffix: "+", label: { th: "โปรเจกต์", en: "Projects" } },
+      { value: 3,  suffix: "+", label: { th: "ปีที่เขียนโค้ด", en: "Years coding" } },
+      { value: 99, suffix: "%", label: { th: "กาแฟ", en: "Coffee" } },
     ],
   },
 
@@ -95,12 +114,15 @@ window.PROFILE = {
   discord: { id: "" },
 
   /* ---------- เพลง ----------
-     src เว้นว่าง = เพลง lo-fi ambient ที่สร้างสดในเบราว์เซอร์ (ไม่ต้องมีไฟล์เสียง)
-     ใส่ path ไฟล์ของตัวเองได้ เช่น "assets/song.mp3" */
+     src เว้นว่าง = เพลง lo-fi ที่สร้างสดในเบราว์เซอร์ (ไม่ต้องมีไฟล์เสียง) มี 3 เพลงให้กดข้ามด้วยปุ่ม ◀◀ ▶▶ บนตลับเทป
+       (คีย์ลัด P / N): "Midnight Drive" (เพลงแรก — ใช้ title / artist ด้านล่าง), "Rain on Tin Roof" (มีเสียงฝน), "Sunday Arcade" (สว่าง เร็ว)
+     ใส่ path ไฟล์ของตัวเองได้ เช่น "assets/song.mp3" (เพลงเดียว ไม่มีปุ่มข้าม)
+     หรือใส่หลายไฟล์ด้วย tracks: [{ title: "...", artist: "...", src: "assets/a.mp3" }, ...] (ถ้าใส่ tracks จะใช้แทน src) */
   music: {
     title: "Midnight Drive",
     artist: "generated live · lo-fi",
     src: "",
+    // tracks: [{ title: "Song A", artist: "me", src: "assets/a.mp3" }, { title: "Song B", artist: "me", src: "assets/b.mp3" }],
     volume: 0.35,
     autoplay: true,               // เริ่มเล่นตอนแตะหน้า splash ("tap to pick up your pass")
     // ถ้า src ใช้ไม่ได้ (หาไฟล์ไม่เจอ) จะมีข้อความแจ้งแล้วสลับไปเล่นเพลงที่สร้างสดแทนอัตโนมัติ
@@ -110,7 +132,7 @@ window.PROFILE = {
      image / video = path หรือ URL (เว้นว่างใช้พื้นโต๊ะสีเข้มเริ่มต้น) */
   background: { image: "", video: "", dim: 0.45 },
 
-  shortcuts: true,                // คีย์ลัดตัวอักษรเดียว: M = ปิด/เปิดเสียง, K = เล่น/หยุด — ตั้งเป็น false เพื่อปิด (WCAG 2.1.4)
+  shortcuts: true,                // คีย์ลัดตัวอักษรเดียว: M = ปิด/เปิดเสียง, K = เล่น/หยุด, N / P = เพลงถัดไป / ก่อนหน้า, F = พลิกบัตร — ตั้งเป็น false เพื่อปิด (WCAG 2.1.4)
   theme: "orange",                // orange | lime | cobalt | red | pink  (สีหมึก / สีสายคล้องบัตร)
   titleAnimation: true,           // ชื่อแท็บเบราว์เซอร์พิมพ์ดีดแบบ gun.lol (เล่นไม่กี่รอบแล้วหยุด, หยุดตอนซ่อนแท็บ, ปิดเมื่อ reduced motion)
   views: { base: 0 },             // ตัวนับนี้นับในเบราว์เซอร์ของผู้ชมแต่ละคน (ไม่ใช่ยอดรวมจริง)

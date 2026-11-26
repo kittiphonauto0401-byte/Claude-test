@@ -33,6 +33,75 @@
     set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
   };
 
+  /* ---------------------------------------------------------
+     i18n: ข้อความ UI สองภาษา (th / en) + ค่าใน config.js เป็นสตริงหรือ { th, en } ก็ได้
+     ภาษาเริ่มต้น = บันทึกที่ผู้ใช้เลือกเอง (bio.lang) → config.lang ("th" | "en" | "auto" = ตามเบราว์เซอร์) → th
+     --------------------------------------------------------- */
+  const STR = {
+    th: {
+      welcome: "ยินดีต้อนรับ", splashLine: "แตะเพื่อหยิบบัตรของคุณ", splashHint: "♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด",
+      themeAside: "ธีมและแชร์", share: "แชร์", themeChange: "เปลี่ยนธีม", theme: "ธีม",
+      profile: "โปรไฟล์", userId: "รหัสผู้ใช้", views: "ยอดเข้าชม", viewsSr: " ครั้ง ยอดเข้าชมโปรไฟล์", verified: "ยืนยันแล้ว",
+      location: "ที่อยู่", localTime: "เวลาท้องถิ่น", localTimeSr: "เวลาท้องถิ่น ",
+      sections: "ส่วนต่างๆ", tabLinks: "ลิงก์", tabProjects: "โปรเจกต์", tabAbout: "เกี่ยวกับ", skills: "ทักษะ", facts: "เรื่องสนุก",
+      madeWith: "ทำด้วย", love: "ความรัก", discord: "สถานะ Discord", github: "GitHub",
+      player: "เครื่องเล่นเพลง", play: "เล่น", pause: "หยุด", mute: "ปิดเสียง", unmute: "เปิดเสียง", volume: "ระดับเสียง",
+      prevTrack: "เพลงก่อนหน้า", nextTrack: "เพลงถัดไป", collapse: "ย่อเครื่องเล่น", openPlayer: "เปิดเครื่องเล่นเพลง", statePlaying: "กำลังเล่น", statePaused: "หยุดอยู่",
+      flip: "พลิก", flipToBack: "พลิกบัตรไปดูด้านหลัง", flipToFront: "พลิกบัตรกลับมาด้านหน้า", badgeBack: "ด้านหลังบัตร",
+      ret: "หากพบ กรุณาส่งคืนที่", save: "บันทึกรายชื่อติดต่อ", qr: "คิวอาร์โค้ดของหน้านี้",
+      fine1: "ห้ามโอนหรือแลกเปลี่ยน", fine2: "เข้าได้หนึ่งคนต่อหนึ่งหน้า", fine3: "ขาดบรรยากาศดีๆ บัตรเป็นโมฆะ",
+      langBtn: "TH EN: สลับเป็นภาษาอังกฤษ", langSet: "เปลี่ยนเป็นภาษาไทยแล้ว",
+      copied: "คัดลอกลิงก์แล้ว ✓", copyFail: "คัดลอกไม่สำเร็จ", saved: "ดาวน์โหลดไฟล์รายชื่อติดต่อแล้ว ✓",
+      noFile: "ไม่พบไฟล์เพลง — เปลี่ยนไปเล่นเพลง lo-fi ที่สร้างสดแทน",
+      repos: "รีโป", followers: "ผู้ติดตาม", since: "สมาชิกตั้งแต่", elapsed: "ผ่านไปแล้ว",
+      online: "ออนไลน์", idle: "ไม่อยู่", dnd: "ห้ามรบกวน", offline: "ออฟไลน์",
+      listenSpotify: "กำลังฟัง Spotify", playing: "กำลังเล่น", streaming: "กำลังสตรีม", listening: "กำลังฟัง", watching: "กำลังดู", competing: "กำลังแข่งใน",
+      orange: "ส้ม", lime: "เขียวมะนาว", cobalt: "โคบอลต์", red: "แดง", pink: "ชมพู",
+    },
+    en: {
+      welcome: "Welcome", splashLine: "tap to pick up your pass", splashHint: "♪ sound on for the best vibe",
+      themeAside: "Theme and share", share: "Share", themeChange: "Change theme", theme: "Theme",
+      profile: "Profile", userId: "User ID", views: "Profile views", viewsSr: " profile views", verified: "Verified",
+      location: "Location", localTime: "Local time", localTimeSr: "Local time ",
+      sections: "Sections", tabLinks: "Links", tabProjects: "Projects", tabAbout: "About", skills: "Skills", facts: "Fun facts",
+      madeWith: "made with", love: "love", discord: "Discord status", github: "GitHub",
+      player: "Music player", play: "Play", pause: "Pause", mute: "Mute", unmute: "Unmute", volume: "Volume",
+      prevTrack: "Previous track", nextTrack: "Next track", collapse: "Collapse player", openPlayer: "Open music player", statePlaying: "playing", statePaused: "paused",
+      flip: "Flip", flipToBack: "Flip the badge to see the back", flipToFront: "Flip the badge back to the front", badgeBack: "Back of badge",
+      ret: "IF FOUND, PLEASE RETURN TO", save: "Save contact", qr: "QR code for this page",
+      fine1: "Not transferable.", fine2: "Admits one visitor to one page.", fine3: "Void without good vibes.",
+      langBtn: "TH EN: switch to Thai", langSet: "Switched to English",
+      copied: "Link copied ✓", copyFail: "Couldn't copy", saved: "Contact file downloaded ✓",
+      noFile: "Music file not found — playing the generated lo-fi instead",
+      repos: "repos", followers: "followers", since: "member since", elapsed: "elapsed",
+      online: "online", idle: "idle", dnd: "do not disturb", offline: "offline",
+      listenSpotify: "Listening to Spotify", playing: "Playing", streaming: "Streaming", listening: "Listening to", watching: "Watching", competing: "Competing in",
+      orange: "orange", lime: "lime", cobalt: "cobalt", red: "red", pink: "pink",
+    },
+  };
+  let lang = "th";
+  const t = (k) => (STR[lang] && STR[lang][k]) || STR.th[k] || k;
+  const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  // ค่าจาก config: สตริงล้วน หรือ { th, en } — ภาษาที่ขาดจะถอยไปใช้ th → en → ค่าแรกที่มี
+  const tx = (v) => {
+    if (v == null) return "";
+    if (isObj(v)) {
+      const s = v[lang] ?? v.th ?? v.en ?? Object.values(v)[0];
+      return s == null ? "" : String(s);
+    }
+    return String(v);
+  };
+  const langOf = (s) => (/[\u0E00-\u0E7F]/.test(String(s)) ? "th" : "en");    // ป้าย lang ให้ข้อความที่มาจาก config
+  function pickLang() {
+    const saved = store.get("bio.lang");
+    if (saved === "th" || saved === "en") return saved;
+    const c = String(P.lang || "th").toLowerCase();
+    if (c === "auto") return /^th\b/i.test((navigator.languages && navigator.languages[0]) || navigator.language || "") ? "th" : "en";
+    return c === "en" ? "en" : "th";
+  }
+  const ownerName = () => tx(P.name) || "your name";
+  const handleOf = () => tx(P.handle) || ownerName();
+
   /* ตัวจับเวลาที่หยุดเองตอนแท็บถูกซ่อน (document.hidden) แล้วเดินต่อเมื่อกลับมา:
      loop = setInterval ที่หยุด/เริ่มใหม่ (onShow = เรียกทันทีตอนกลับมา), later = setTimeout ที่ค้างไว้จนกว่าแท็บจะมองเห็น */
   const loops = [], waiting = [];
@@ -113,6 +182,11 @@
     repo: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>',
     people: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.3a3.4 3.4 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.7 3.5 5.6"/>',
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
+    flip: '<path d="M4 11.5a8 8 0 0 1 14-4.6l2 2.1"/><path d="M20.2 4.5v4.6h-4.6"/><path d="M20 12.5a8 8 0 0 1-14 4.6L4 15"/><path d="M3.8 19.5v-4.6h4.6"/>',
+    download: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/>',
+    prev: '<path d="M18.5 5.6v12.8L9 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="5" y="5.4" width="2.6" height="13.2" rx="1" fill="currentColor" stroke="none"/>',
+    next: '<path d="M5.5 5.6v12.8L15 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="16.4" y="5.4" width="2.6" height="13.2" rx="1" fill="currentColor" stroke="none"/>',
+    down: '<path d="m6 9.5 6 6 6-6"/>',
     verified: '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.8 12.4 2.9 2.9 5.6-6" stroke="#fff" stroke-width="2.2"/>',
   };
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -154,7 +228,7 @@
 
   // generated fallback photo: a silhouette + letter on paper (the CSS duotone inks it)
   function makeAvatar() {
-    const letter = escXml(graphemes(P.name || "?")[0].toUpperCase());
+    const letter = escXml(graphemes(ownerName())[0].toUpperCase());
     const s =
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 170'>` +
       `<rect width='140' height='170' fill='#f1ece0'/><rect y='128' width='140' height='42' fill='#6b665b'/>` +
@@ -165,7 +239,7 @@
 
   // favicon = tiny badge in the current ink colour
   function setFavicon(hex) {
-    const letter = escXml(graphemes(P.name || "?")[0].toUpperCase());
+    const letter = escXml(graphemes(ownerName())[0].toUpperCase());
     const s =
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>` +
       `<rect x='12' y='3' width='40' height='58' rx='5' fill='#efe9dc'/><rect x='25' y='8' width='14' height='4' rx='2' fill='#161513'/>` +
@@ -188,14 +262,20 @@
     setFavicon(THEMES[name]);
   }
 
+  // ชื่อสีของสวอตช์ตามภาษา (aria-label + title)
+  function labelThemes() {
+    $$("#themeList button").forEach((b) => { const n = t(b.dataset.theme); b.setAttribute("aria-label", n); b.title = n; });
+  }
+
   function setupThemePicker() {
     const box = $(".themes"), toggle = $("#themeToggle"), list = $("#themeList");
     for (const [name, hex] of Object.entries(THEMES)) {
       list.append(el("button", {
-        type: "button", role: "radio", "aria-checked": "false", "aria-label": name, title: name,
+        type: "button", role: "radio", "aria-checked": "false",
         "data-theme": name, style: `--sw:${hex}`,
       }));
     }
+    labelThemes();
     list.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-theme]");
       if (b) applyTheme(b.dataset.theme, true);
@@ -280,87 +360,98 @@
   /* ---------------------------------------------------------
      Render profile from config
      --------------------------------------------------------- */
-  // บรรทัด bio ที่ใช้ได้ (ตัดบรรทัดว่างทิ้ง)
-  const bioLines = () => (Array.isArray(P.bio) ? P.bio : P.bio ? [P.bio] : []).map((x) => String(x).trim()).filter(Boolean);
+  // บรรทัด bio ที่ใช้ได้ (ตัดบรรทัดว่างทิ้ง) — bio เป็นอาร์เรย์ของสตริง/{th,en} หรือ { th: [...], en: [...] } ก็ได้
+  const bioLines = () => {
+    let b = P.bio;
+    if (isObj(b)) b = b[lang] ?? b.th ?? b.en;
+    return (Array.isArray(b) ? b : b ? [b] : []).map((x) => tx(x).trim()).filter(Boolean);
+  };
 
-  function renderProfile() {
-    const name = P.name || "your name";
+  // ผลจาก GitHub เก็บไว้ที่นี่ เพื่อวาดซ้ำได้ตอนสลับภาษา (ไม่ต้องยิง API อีก)
+  const gh = { user: null, repos: {} };
+  let statsDone = false;
+
+  /* renderContent(): วาดข้อความทั้งหมดที่ขึ้นกับ config + ภาษา — เรียกซ้ำได้ (สลับภาษา) เพราะทุกส่วน replaceChildren */
+  function renderContent() {
+    const name = ownerName();
     document.title = name;
     $('meta[property="og:title"]')?.setAttribute("content", name);
 
     $("#name").textContent = name;
-    $("#handle").textContent = "@" + (P.handle || name);
+    $("#handle").textContent = "@" + handleOf();
     const uid = String(P.uid ?? 1).padStart(3, "0");
     $("#uid").textContent = uid;
-    $("#role").textContent = P.role || "Developer";
-    $("#badgeLabel").textContent = P.badgeLabel || "ALL ACCESS";
-    $("#stampText").textContent = P.stamp || "STAFF";
+    $("#role").textContent = tx(P.role) || "Developer";
+    $("#badgeLabel").textContent = tx(P.badgeLabel) || "ALL ACCESS";
+    $("#stampText").textContent = tx(P.stamp) || "STAFF";
     $("#bandYear").textContent = "★ " + new Date().getFullYear();
     $("#strapText").textContent = Array(14).fill(name + " ★").join("  ");
-    $("#codeTxt").textContent = (P.handle || name).toUpperCase() + " · " + uid.padStart(6, "0");
-    $("#barcode").replaceChildren(...barcodeBars(P.handle || name));
+    $("#codeTxt").textContent = handleOf().toUpperCase() + " · " + uid.padStart(6, "0");
+    $("#barcode").replaceChildren(...barcodeBars(handleOf()));
     $("#verified").hidden = !P.verified;
     $("#footName").textContent = name;
     $("#year").textContent = new Date().getFullYear();
 
     // avatar (alt = ชื่อเจ้าของ; รูปสำรองที่สร้างเองเป็นของตกแต่ง → alt ว่าง)
     const img = $("#avatar");
-    const useGenerated = () => { img.alt = ""; img.src = makeAvatar(); };
+    const useGenerated = () => { img.dataset.gen = "1"; img.alt = ""; img.src = makeAvatar(); };
     if (P.avatar) {
-      img.alt = name;
-      img.addEventListener("error", useGenerated, { once: true });
-      img.src = P.avatar;
-    } else useGenerated();
+      if (img.dataset.gen) img.alt = "";
+      else {
+        img.alt = name;
+        if (!img.getAttribute("src")) { img.addEventListener("error", useGenerated, { once: true }); img.src = P.avatar; }
+      }
+    } else { img.alt = ""; img.src = makeAvatar(); }
 
     // bio: แถบพิมพ์ดีดซ่อนจากโปรแกรมอ่านจอ (พิมพ์ทีละตัว) — ให้ข้อความเต็มทุกบรรทัดแทน + ตัวคุมความสูงให้แถบไม่กระโดด
     const lines = bioLines();
     $("#bio").hidden = !lines.length;
     $("#bioSr").textContent = lines.join(" · ");
-    $("#bioSizer").replaceChildren(...lines.map((t) => el("span", { text: t })));
+    $("#bioSizer").replaceChildren(...lines.map((x) => el("span", { text: x })));
 
     // badges: สติกเกอร์ไม่ใช่ปุ่ม → ไม่เป็น tab stop; ชื่อสำหรับโปรแกรมอ่านจออยู่ที่ role=img
     const badges = $("#badges");
-    (P.badges || []).forEach((b) =>
-      badges.append(el("li", { class: "tip", "data-tip": b.label }, el("span", { role: "img", "aria-label": b.label || "", text: b.emoji || "" }))));
+    badges.replaceChildren(...(P.badges || []).map((b) =>
+      el("li", { class: "tip", "data-tip": tx(b.label) }, el("span", { role: "img", "aria-label": tx(b.label), text: b.emoji || "" }))));
     badges.hidden = !badges.children.length;
 
     // meta
-    $("#metaLoc span:last-child").textContent = P.location || "";
-    $("#metaLoc").hidden = !P.location;
-    if (P.pronouns) { $("#metaPro span:last-child").textContent = P.pronouns; $("#metaPro").hidden = false; }
+    const loc = tx(P.location), pro = tx(P.pronouns);
+    $("#metaLoc span:last-child").textContent = loc;
+    $("#metaLoc").hidden = !loc;
+    $("#metaPro span:last-child").textContent = pro;
+    $("#metaPro").hidden = !pro;
 
     // socials
     const socials = $("#socials");
-    (P.socials || []).forEach((s) => {
-      const ic = BRANDS[s.icon];
-      const a = el("a", { class: "tip", ...linkAttrs(s.url), "aria-label": s.label, "data-tip": s.label },
-        ic ? brandIcon(ic.d) : icon(s.icon === "mail" ? "mail" : "link"));
-      socials.append(el("li", {}, a));
-    });
+    socials.replaceChildren(...(P.socials || []).map((s) => {
+      const ic = BRANDS[s.icon], label = tx(s.label);
+      return el("li", {}, el("a", { class: "tip", ...linkAttrs(s.url), "aria-label": label, "data-tip": label },
+        ic ? brandIcon(ic.d) : icon(s.icon === "mail" ? "mail" : "link")));
+    }));
     socials.hidden = !socials.children.length;
 
     // wide links
     const links = $("#links");
-    (P.links || []).forEach((l) => {
-      links.append(el("a", { class: "link", ...linkAttrs(l.url) },
+    links.replaceChildren(...(P.links || []).map((l) =>
+      el("a", { class: "link", ...linkAttrs(l.url) },
         el("span", { class: "em", text: l.emoji || "🔗" }),
-        el("span", {}, el("b", { text: l.title || "" }), el("small", { text: l.desc || "" })),
-        el("span", { class: "arrow ico" }, icon("arrow"))));
-    });
+        el("span", {}, el("b", { text: tx(l.title) }), el("small", { text: tx(l.desc) })),
+        el("span", { class: "arrow ico" }, icon("arrow")))));
 
     // projects
     const projBox = $("#projects");
-    (P.projects || []).forEach((pr) => {
+    projBox.replaceChildren(...(P.projects || []).map((pr) => {
       const tags = el("ul", { class: "p-tags" });
-      (pr.tags || []).forEach((t) => tags.append(el("li", { text: t })));
+      (pr.tags || []).forEach((x) => tags.append(el("li", { text: tx(x) })));
       const meta = el("ul", { class: "p-meta", "aria-label": "GitHub", lang: "en" });
       const a = el("a", { class: "project", ...linkAttrs(pr.url) },
         el("span", { class: "em", text: pr.emoji || "📁" }),
-        el("span", {}, el("b", { text: pr.title || "" }), el("small", { text: pr.desc || "" }), tags.children.length ? tags : "", meta),
+        el("span", {}, el("b", { text: tx(pr.title) }), el("small", { text: tx(pr.desc) }), tags.children.length ? tags : "", meta),
         el("span", { class: "arrow ico" }, icon("arrow")));
-      if (REPO_RE.test(pr.repo || "")) { a.dataset.repo = pr.repo; }
-      projBox.append(a);
-    });
+      if (REPO_RE.test(pr.repo || "")) { a.dataset.repo = pr.repo; fillRepoMeta(a, gh.repos[pr.repo]); }
+      return a;
+    }));
 
     // placeholder links ("#") should not jump to the top
     $$('a[href="#"]').forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
@@ -368,27 +459,25 @@
     // about — ส่วนที่ว่างถูกซ่อนทั้งหัวข้อ+รายการ
     const A = P.about || {};
     const stats = (A.stats || []), skills = (A.skills || []), facts = (A.facts || []);
-    $("#aboutText").textContent = A.text || "";
-    stats.forEach((s) =>
-      $("#stats").append(el("div", { class: "stat" }, el("b", { "data-to": s.value, "data-suffix": s.suffix || "", text: "0" + (s.suffix || "") }), el("span", { text: s.label }))));
+    $("#aboutText").textContent = tx(A.text);
+    $("#stats").replaceChildren(...stats.map((s) => {
+      const suf = s.suffix || "";
+      return el("div", { class: "stat" }, el("b", { "data-to": s.value, "data-suffix": suf, text: (statsDone ? Math.round(+s.value).toLocaleString() : "0") + suf }), el("span", { text: tx(s.label) }));
+    }));
     $("#stats").hidden = !stats.length;
-    skills.forEach((s) => $("#skills").append(el("li", { text: s })));
+    $("#skills").replaceChildren(...skills.map((x) => el("li", { text: tx(x) })));
     $("#skillsSec").hidden = !skills.length;
-    facts.forEach((f) =>
-      $("#facts").append(el("li", {}, el("span", { class: "em", text: f.emoji || "✨" }), el("span", { text: f.text }))));
+    $("#facts").replaceChildren(...facts.map((f) =>
+      el("li", {}, el("span", { class: "em", text: f.emoji || "✨" }), el("span", { text: tx(f.text) }))));
     $("#factsSec").hidden = !facts.length;
+    renderGhRow();
 
     // แท็บที่ไม่มีเนื้อหา = ซ่อน (setupTabs เลือกแท็บแรกที่เหลือ; เหลือแท็บเดียว = ซ่อนแถบแท็บ)
     const hasLinks = socials.children.length || links.children.length;
-    const hasAbout = !!(A.text || stats.length || skills.length || facts.length || USER_RE.test(String(P.github || "").trim()));
+    const hasAbout = !!(tx(A.text) || stats.length || skills.length || facts.length || USER_RE.test(String(P.github || "").trim()));
     $("#tab-links").hidden = !hasLinks;
     $("#tab-projects").hidden = !projBox.children.length;
     $("#tab-about").hidden = !hasAbout;
-
-    // music labels
-    const M = P.music || {};
-    $("#trackTitle").textContent = M.title || "Lo-fi";
-    $("#trackArtist").textContent = M.artist || "";
   }
 
   function setupBackground() {
@@ -408,7 +497,6 @@
   /* ---------------------------------------------------------
      Tabs, clock, views, tab-title
      --------------------------------------------------------- */
-  let statsDone = false;
   function animateStats() {
     if (statsDone || !entered) return;
     statsDone = true;
@@ -439,28 +527,43 @@
 
   const pill = (name, text, cls) => el("li", { class: cls || "" }, el("span", { class: "ico" }, icon(name)), el("span", { text }));
 
+  // ดาว ★ / ภาษา บนการ์ดโปรเจกต์ (d = ผลจาก GitHub; ไม่มี = ว่างเปล่า → ซ่อน)
+  function fillRepoMeta(card, d) {
+    const meta = $(".p-meta", card);
+    meta.replaceChildren();
+    if (!d) return;
+    if (Number.isFinite(d.stargazers_count)) meta.append(pill("star", d.stargazers_count.toLocaleString(), "star"));
+    if (typeof d.language === "string" && d.language) meta.append(pill("repo", d.language));
+  }
   function loadProjectStats() {
     $$("#projects [data-repo]").forEach(async (card) => {
-      const d = await ghFetch("repos/" + card.dataset.repo);
+      const repo = card.dataset.repo;
+      const d = await ghFetch("repos/" + repo);
       if (!d) return;
-      const meta = $(".p-meta", card);
-      if (Number.isFinite(d.stargazers_count)) meta.append(pill("star", d.stargazers_count.toLocaleString(), "star"));
-      if (typeof d.language === "string" && d.language) meta.append(pill("repo", d.language));
+      gh.repos[repo] = { stargazers_count: d.stargazers_count, language: d.language };   // เก็บเฉพาะที่ใช้วาด
+      $$("#projects [data-repo]").filter((c) => c.dataset.repo === repo).forEach((c) => fillRepoMeta(c, gh.repos[repo]));
     });
   }
 
+  function renderGhRow() {
+    const row = $("#ghRow"), d = gh.user;
+    row.replaceChildren();
+    if (d) {
+      const item = (ic, ...kids) => el("li", {}, el("span", { class: "ico" }, icon(ic)), ...kids);
+      if (Number.isFinite(d.public_repos)) row.append(item("repo", el("b", { text: d.public_repos.toLocaleString() }), el("span", { text: t("repos") })));
+      if (Number.isFinite(d.followers)) row.append(item("people", el("b", { text: d.followers.toLocaleString() }), el("span", { text: t("followers") })));
+      const yr = new Date(d.created_at).getFullYear();
+      if (Number.isFinite(yr)) row.append(item("cal", el("span", { text: t("since") }), el("b", { text: String(yr) })));
+    }
+    row.hidden = !row.children.length;
+  }
   async function loadGithubUser() {
     const user = String(P.github || "").trim();
     if (!USER_RE.test(user)) return;
     const d = await ghFetch("users/" + user);
     if (!d) return;
-    const row = $("#ghRow");
-    const item = (ic, ...kids) => el("li", {}, el("span", { class: "ico" }, icon(ic)), ...kids);
-    if (Number.isFinite(d.public_repos)) row.append(item("repo", el("b", { text: d.public_repos.toLocaleString() }), el("span", { text: "repos" })));
-    if (Number.isFinite(d.followers)) row.append(item("people", el("b", { text: d.followers.toLocaleString() }), el("span", { text: "followers" })));
-    const yr = new Date(d.created_at).getFullYear();
-    if (Number.isFinite(yr)) row.append(item("cal", el("span", { text: "member since" }), el("b", { text: String(yr) })));
-    row.hidden = !row.children.length;
+    gh.user = { public_repos: d.public_repos, followers: d.followers, created_at: d.created_at };
+    renderGhRow();
   }
 
   /* แท็บ: ซ่อนแท็บที่ไม่มีเนื้อหา (render ตั้ง hidden ไว้แล้ว) — เหลือ 1 แท็บ = ซ่อนแถบแท็บ,
@@ -504,7 +607,7 @@
     select(0);
     addEventListener("resize", place);
     document.fonts && document.fonts.ready.then(place);
-    return { current: () => panels[cur] };
+    return { current: () => panels[cur], place };
   }
 
   function setupClock() {
@@ -539,13 +642,13 @@
      — หยุดตอนแท็บซ่อน, เล่นอีก 1 รอบทุกครั้งที่กลับมา, ไม่เล่นถ้า reduced motion หรือ titleAnimation: false */
   function setupTitleAnimation() {
     if (!P.titleAnimation) return;
-    const full = Array.from("@" + (P.handle || P.name || ""));
+    const full = Array.from("@" + handleOf());
     if (full.length < 2) return;
     const frames = [];
     for (let i = 1; i <= full.length; i++) frames.push(full.slice(0, i).join(""));
     for (let i = 0; i < 10; i++) frames.push(full.join(""));
     for (let i = full.length - 1; i >= 1; i--) frames.push(full.slice(0, i).join(""));
-    const STEP = 220, rest = () => { document.title = P.name || "your name"; };
+    const STEP = 220, rest = () => { document.title = ownerName(); };
     let run = 0;
     function play(cycles) {
       const id = ++run, total = frames.length * cycles;
@@ -607,7 +710,7 @@
   /* The badge hangs from the lanyard: one angle (degrees) with a damped spring.
      Drag / flick rotates it, release springs back; reduced motion = no swing. */
   const badge = (() => {
-    const hang = $("#hang"), pend = $("#pendulum"), swing = $("#swing"), card = $("#badge");
+    const hang = $("#hang"), pend = $("#pendulum"), swing = $("#swing"), card = $("#flipper");   // ลาก/แตะได้ทั้งสองด้านของบัตร
     const MAX = 18, K = 38, C = 2.6;
     let a = 0, w = 0, drag = null, running = false, last = 0;
 
@@ -679,6 +782,155 @@
   })();
 
   /* ---------------------------------------------------------
+     ด้านหลังบัตร: พลิกบัตร · QR ของหน้านี้ · บันทึกรายชื่อ (vCard)
+     --------------------------------------------------------- */
+  // URL ที่ QR ชี้ไป: config.siteUrl (ถ้าเป็น http/https) ไม่งั้นหน้านี้เอง (ตัด #hash และ ?query)
+  const siteUrl = () => {
+    const u = String(P.siteUrl || "").trim();
+    return /^https?:\/\//i.test(u) ? u : location.href.split("#")[0].split("?")[0];
+  };
+
+  // QR จริงจาก vendor/qrcode-generator.js (MIT) → วาดเป็นโหนด <rect> (รวมโมดูลมืดที่ติดกันในแถวเดียวเป็นแท่งเดียว)
+  function buildQr() {
+    const svg = $("#qr"), box = $(".qr-box"), url = siteUrl();
+    svg.replaceChildren();
+    try {
+      const gen = window.qrcode;
+      gen.stringToBytes = gen.stringToBytesFuncs["UTF-8"];
+      const q = gen(0, "M");
+      q.addData(url, "Byte");
+      q.make();
+      const n = q.getModuleCount(), m = 2, size = n + m * 2;
+      const rect = (x, y, w, h, cls) => {
+        const r = document.createElementNS(SVGNS, "rect");
+        r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h);
+        if (cls) r.setAttribute("class", cls);
+        return r;
+      };
+      svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+      svg.setAttribute("shape-rendering", "crispEdges");
+      svg.append(rect(0, 0, size, size, "qr-bg"));
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n;) {
+          if (!q.isDark(r, c)) { c++; continue; }
+          let e = c;
+          while (e < n && q.isDark(r, e)) e++;
+          svg.append(rect(c + m, r + m, e - c, 1));
+          c = e;
+        }
+      }
+      $("#qrCap").textContent = url.replace(/^https?:\/\//i, "");
+      box.hidden = false;
+    } catch { box.hidden = true; }                           // ไม่มีไลบรารี/ข้อมูลยาวเกิน → ซ่อน QR (ปุ่มบันทึกรายชื่อยังใช้ได้)
+  }
+
+  function renderBack() {
+    $("#retName").textContent = "@" + handleOf();
+    $("#fine").replaceChildren(...["fine1", "fine2", "fine3"].map((k) => el("li", { text: t(k) })));
+    $("#qr").setAttribute("aria-label", t("qr") + ": " + siteUrl());
+  }
+
+  /* vCard 3.0: ชื่อ, ชื่อเล่น (= handle), ตำแหน่ง, อีเมล/โทรจากลิงก์ mailto:/tel:, URL ของหน้านี้, โซเชียลทุกอันที่เป็น http(s) เป็นฟิลด์ URL พร้อมป้ายชื่อ
+     — บรรทัดจบด้วย CRLF และพับบรรทัดที่ 75 ไบต์ตามมาตรฐาน */
+  function buildVcard() {
+    const esc = (v) => String(v).replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    const enc = new TextEncoder();
+    const fold = (line) => {
+      let out = "", bytes = 0;
+      for (const ch of line) {
+        const b = enc.encode(ch).length;
+        if (bytes + b > 75) { out += "\r\n "; bytes = 1; }
+        out += ch; bytes += b;
+      }
+      return out;
+    };
+    const name = ownerName(), handle = handleOf(), role = tx(P.role).trim();
+    const all = [...(P.socials || []), ...(P.links || [])];
+    const urlOf = (x) => safeHref(x && x.url);
+    const mail = all.map(urlOf).find((u) => /^mailto:/i.test(u));
+    const tel = all.map(urlOf).find((u) => /^tel:/i.test(u));
+    const L = ["BEGIN:VCARD", "VERSION:3.0", "N:;" + esc(name) + ";;;", "FN:" + esc(name), "NICKNAME:" + esc(handle),
+      "TITLE:" + esc(role ? role + " (@" + handle + ")" : "@" + handle)];
+    if (mail) { const a = decodeURIComponent(mail.slice(7).split("?")[0]).trim(); if (a) L.push("EMAIL;TYPE=INTERNET:" + esc(a)); }
+    if (tel) { const a = decodeURIComponent(tel.slice(4)).trim(); if (a) L.push("TEL;TYPE=CELL:" + esc(a)); }
+    L.push("URL:" + siteUrl());
+    let k = 0;
+    (P.socials || []).forEach((sc) => {
+      const u = urlOf(sc);
+      if (!/^https?:\/\//i.test(u)) return;
+      k++;
+      L.push(`item${k}.URL:${u}`, `item${k}.X-ABLabel:${esc(tx(sc.label) || sc.icon || "link")}`);
+    });
+    if (tx(P.location)) L.push("NOTE:" + esc(tx(P.location)));
+    L.push("END:VCARD");
+    return L.map(fold).join("\r\n") + "\r\n";
+  }
+  function saveContact() {
+    const text = buildVcard();
+    const safe = handleOf().replace(/[^\w.-]+/g, "");
+    const url = URL.createObjectURL(new Blob([text], { type: "text/vcard;charset=utf-8" }));
+    const a = el("a", { href: url, download: (safe || "contact") + ".vcf", hidden: true });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast(t("saved"));
+  }
+
+  /* พลิกบัตร: .flipper หมุน rotateY 180° (CSS transition; reduced motion = สลับทันที) — ด้านที่ไม่เห็นเป็น inert + aria-hidden + visibility:hidden
+     (ชั้นสุดท้ายใช้ได้แม้เบราว์เซอร์ไม่รู้จัก inert) จึงไม่เป็น tab stop และ screen reader ไม่อ่าน; ฟิสิกส์แกว่ง/ลากยังทำงานทั้งสองด้าน */
+  const flip = (() => {
+    const fl = $("#flipper"), front = $("#badge"), back = $("#badgeBack"), bF = $("#flipFront"), bB = $("#flipBack");
+    let flipped = false, dir = 1;
+    const face = (node, show) => {
+      node.classList.toggle("face-off", !show);
+      if (show) { node.removeAttribute("inert"); node.removeAttribute("aria-hidden"); }
+      else { node.setAttribute("inert", ""); node.setAttribute("aria-hidden", "true"); }
+    };
+    function set(on) {
+      if (on === flipped) return;
+      flipped = on;
+      const hidden = on ? front : back, shown = on ? back : front;
+      const hadFocus = hidden.contains(document.activeElement);
+      fl.classList.toggle("flipped", on);
+      face(hidden, false); face(shown, true);
+      if (hadFocus) (on ? bB : bF).focus({ preventScroll: true });     // โฟกัสไม่หลุดหายไปกับด้านที่ซ่อน
+      dir = -dir; badge.kick(dir * 70);                                // บัตรแกว่งเล็กน้อยตอนพลิก
+    }
+    const toggle = () => set(!flipped);
+    bF.addEventListener("click", toggle);
+    bB.addEventListener("click", toggle);
+    $("#saveBtn").addEventListener("click", saveContact);
+    return { toggle, set, isFlipped: () => flipped };
+  })();
+
+  /* ---------------------------------------------------------
+     ภาษา: applyI18n (ข้อความ UI ใน HTML) + setLang (วาดเนื้อหาใหม่ทั้งหมด)
+     --------------------------------------------------------- */
+  function applyI18n() {
+    $$("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); if (n.hasAttribute("data-i18n-lang")) n.lang = lang; });
+    $$("[data-i18n-aria]").forEach((n) => n.setAttribute("aria-label", t(n.dataset.i18nAria)));
+    $$("[data-i18n-tip]").forEach((n) => n.setAttribute("data-tip", t(n.dataset.i18nTip)));
+    const lb = $("#langBtn");
+    lb.setAttribute("aria-label", t("langBtn"));
+    lb.lang = lang; lb.dataset.lang = lang;
+  }
+  function setLang(l, persist) {
+    lang = l === "en" ? "en" : "th";
+    root.lang = lang;
+    if (persist) store.set("bio.lang", lang);                         // บันทึกเฉพาะตอนผู้ใช้กดเลือกเอง
+    applyI18n();
+    renderContent();
+    renderBack();
+    labelThemes();
+    player.relabel();
+    presence && presence.relabel();
+    fitName();
+    tabsCtl && tabsCtl.place();
+    if (entered && !OG) startBio();
+  }
+
+  /* ---------------------------------------------------------
      Audio: procedural lo-fi (no files) or your own track
      --------------------------------------------------------- */
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -690,18 +942,47 @@
   const G69 = [43, [59, 62, 64, 69], [62, 64, 67, 69, 71, 74]];
   const DM9 = [38, [53, 57, 60, 64], [57, 60, 64, 65, 69, 72]];
   const G13 = [43, [53, 59, 62, 64], [59, 62, 64, 67, 69, 71]];
-  const PROGRESSIONS = [[AM9, FM9, CM9, G69], [DM9, G13, CM9, AM9]];
   const PENTA = [72, 74, 76, 79, 81, 84];
+  // เพลง 2: Rain on Tin Roof — D dorian ช้าๆ
+  const D2M9 = [38, [53, 57, 60, 64], [57, 60, 62, 64, 65, 69]];
+  const BBM9 = [46, [57, 60, 62, 65], [62, 65, 67, 69, 70, 72]];
+  const GM9 = [43, [58, 62, 65, 69], [62, 65, 67, 69, 70, 74]];
+  const A7S = [45, [55, 60, 64, 67], [60, 64, 67, 69, 72, 76]];
+  const FM9B = [41, [57, 60, 64, 67], [60, 64, 67, 69, 72, 76]];
+  const EM7 = [40, [55, 59, 62, 67], [59, 62, 64, 67, 69, 71]];
+  const PENTA_D = [69, 72, 74, 77, 79, 81];
+  // เพลง 3: Sunday Arcade — C major สว่าง เร็ว
+  const CM7 = [48, [55, 59, 64, 67], [67, 71, 72, 74, 76, 79]];
+  const AM7 = [45, [57, 60, 64, 67], [69, 72, 74, 76, 79, 81]];
+  const FM7 = [41, [57, 60, 64, 69], [69, 72, 74, 77, 79, 81]];
+  const G7 = [43, [59, 62, 65, 67], [67, 71, 74, 76, 79, 83]];
+  const EM7B = [40, [55, 59, 62, 67], [67, 71, 74, 76, 79, 83]];
+  const PENTA_C = [76, 79, 81, 84, 86, 88];
+
+  /* เพลงที่สร้างสด 3 อารมณ์ = พารามิเตอร์ของเอนจินตัวเดียวกัน
+     bpm · progs (คอร์ด 4 ตัว × 2 ชุดสลับกัน) · swing (สัดส่วนเลื่อนโน้ตจังหวะ off-beat) · cutoff (โทนรวม, Hz) · vinyl (เสียงแผ่นเสียง) · rain (เสียงฝน)
+     pluckP = ความน่าจะเป็นของโน้ต pluck ในแต่ละ step · bellP = ระฆัง · bassAlt = เบสเสริม · beat = ความดังกลอง (0 = ไม่มี) · snare · arp = ลีดชิปแบบอาร์เพจโจ */
+  const TRACKS = [
+    { key: "midnight", title: "Midnight Drive", artist: "generated live · lo-fi", bpm: 74, progs: [[AM9, FM9, CM9, G69], [DM9, G13, CM9, AM9]], penta: PENTA,
+      swing: 0.16, cutoff: 4200, vinyl: 0.14, rain: 0, pluckWave: "sine", pluckLP: 20000, pluckGain: 0.11, pluckP: [0.8, 0.2, 0.55, 0.4, 0.7, 0.25, 0.5, 0.35],
+      bellP: 0.24, bassAlt: 0.5, beat: 1, snare: true, arp: 0 },
+    { key: "rain", title: "Rain on Tin Roof", artist: "generated live · rain + keys", bpm: 62, progs: [[D2M9, BBM9, GM9, A7S], [FM9B, EM7, D2M9, CM9]], penta: PENTA_D,
+      swing: 0.24, cutoff: 2700, vinyl: 0.07, rain: 0.04, pluckWave: "triangle", pluckLP: 2400, pluckGain: 0.1, pluckP: [0.7, 0.12, 0.4, 0.22, 0.55, 0.12, 0.38, 0.2],
+      bellP: 0.34, bassAlt: 0.3, beat: 0.45, snare: false, arp: 0, trim: 1.05 },
+    { key: "arcade", title: "Sunday Arcade", artist: "generated live · chiptune pop", bpm: 98, progs: [[CM7, AM7, FM7, G7], [FM7, G69, EM7B, AM7]], penta: PENTA_C,
+      swing: 0.07, cutoff: 6800, vinyl: 0.02, rain: 0, pluckWave: "triangle", pluckLP: 5200, pluckGain: 0.1, pluckP: [0.85, 0.3, 0.6, 0.45, 0.8, 0.35, 0.6, 0.45],
+      bellP: 0.12, bassAlt: 0.7, beat: 1.1, snare: true, arp: 1, trim: 1 },
+  ];
 
   class Synth {
-    constructor(o) { this.level = o.volume ?? 0.35; this.beat = o.beat !== false; this.playing = false; this.ctx = null; this.analyser = null; }
+    constructor(o) { this.level = o.volume ?? 0.35; this.beat = o.beat !== false; this.playing = false; this.ctx = null; this.analyser = null; this.ti = 0; this.T = TRACKS[0]; }
 
     init() {
       const AC = window.AudioContext || window.webkitAudioContext;
       const ctx = (this.ctx = new AC());
       this.master = ctx.createGain(); this.master.gain.value = 0;
       this.bus = ctx.createGain(); this.bus.gain.value = 0.9;
-      this.tone = ctx.createBiquadFilter(); this.tone.type = "lowpass"; this.tone.frequency.value = 4200; this.tone.Q.value = 0.3;
+      this.tone = ctx.createBiquadFilter(); this.tone.type = "lowpass"; this.tone.frequency.value = this.T.cutoff; this.tone.Q.value = 0.3;
       this.comp = ctx.createDynamicsCompressor();
       this.comp.threshold.value = -20; this.comp.knee.value = 24; this.comp.ratio.value = 3; this.comp.attack.value = 0.01; this.comp.release.value = 0.25;
       this.analyser = ctx.createAnalyser(); this.analyser.fftSize = 128; this.analyser.smoothingTimeConstant = 0.8;
@@ -716,9 +997,35 @@
 
       this.noise = this.noiseBuf(2);
       this.vinyl();
+      this.rainLayer();
+      this.tb = null;
+      this.applyTrack(true);
+    }
 
-      this.stepDur = 60 / 74 / 2;         // 74 BPM, 8th-note grid
-      this.next = ctx.currentTime + 0.15;
+    /* เลือกเพลง (ก่อน init = แค่จำไว้) — หลัง init: เพลงเก่า fade ออก เพลงใหม่ fade เข้า (crossfade) แล้วเริ่มนับจังหวะใหม่จาก bar 0 */
+    setTrack(i) {
+      this.ti = clamp(i | 0, 0, TRACKS.length - 1);
+      this.T = TRACKS[this.ti];
+      if (this.ctx) this.applyTrack(false);
+    }
+    applyTrack(first) {
+      const ctx = this.ctx, t = ctx.currentTime, T = this.T, old = this.tb;
+      if (old) {
+        old.g.gain.cancelScheduledValues(t); old.s.gain.cancelScheduledValues(t);
+        old.g.gain.setTargetAtTime(0, t, 0.35); old.s.gain.setTargetAtTime(0, t, 0.35);
+        setTimeout(() => { try { old.g.disconnect(); old.s.disconnect(); } catch { /* already gone */ } }, 5000);
+      }
+      const g = ctx.createGain(), s = ctx.createGain();
+      g.connect(this.bus); s.connect(this.send);
+      const trim = T.trim || 1;                 // ปรับความดังของแต่ละเพลงให้ใกล้กัน
+      if (first) { g.gain.value = trim; s.gain.value = trim; }
+      else { g.gain.setValueAtTime(0, t); s.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(trim, t + 1.4); s.gain.linearRampToValueAtTime(trim, t + 1.4); }
+      this.tb = { g, s };
+      this.tone.frequency.setTargetAtTime(T.cutoff, t, 0.5);
+      this.vinylG.gain.setTargetAtTime(T.vinyl, t, 0.5);
+      this.rainG.gain.setTargetAtTime(T.rain, t, 0.9);
+      this.stepDur = 60 / T.bpm / 2;         // กริด 8th-note
+      this.next = t + (first ? 0.15 : 0.12);
       this.n = 0; this.lastPluck = 0; this.mel = 2;
     }
 
@@ -743,15 +1050,24 @@
       }
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
       const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 900;
-      const g = ctx.createGain(); g.gain.value = 0.14;
+      const g = (this.vinylG = ctx.createGain()); g.gain.value = this.T.vinyl;
       src.connect(hp); hp.connect(g); g.connect(this.bus); src.start();
     }
+    /* ฝน: นอยส์ที่กรองเป็นแถบความถี่กลาง-สูง วนตลอด (ระดับ 0 = เงียบ; เพลงฝนเปิดระดับขึ้น) + หยดน้ำกระทบสังกะสีเป็นระยะ (drop) */
+    rainLayer() {
+      const ctx = this.ctx, src = ctx.createBufferSource(); src.buffer = this.noiseBuf(4); src.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 700;
+      const bp = ctx.createBiquadFilter(); bp.type = "peaking"; bp.frequency.value = 3200; bp.gain.value = 5; bp.Q.value = 0.6;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7800;
+      const g = (this.rainG = ctx.createGain()); g.gain.value = this.T.rain;
+      src.connect(hp); hp.connect(bp); bp.connect(lp); lp.connect(g); g.connect(this.bus); src.start();
+    }
 
-    /* route a node to dry bus + reverb send */
+    /* route a node to the current track's dry bus + reverb send */
     out(node, dry = 1, wet = 0.4) {
-      const ctx = this.ctx;
-      if (dry) { const d = ctx.createGain(); d.gain.value = dry; node.connect(d); d.connect(this.bus); }
-      if (wet) { const w = ctx.createGain(); w.gain.value = wet; node.connect(w); w.connect(this.send); }
+      const ctx = this.ctx, tb = this.tb;
+      if (dry) { const d = ctx.createGain(); d.gain.value = dry; node.connect(d); d.connect(tb.g); }
+      if (wet) { const w = ctx.createGain(); w.gain.value = wet; node.connect(w); w.connect(tb.s); }
     }
     osc(type, freq, t, stop, detune = 0) {
       const o = this.ctx.createOscillator();
@@ -773,14 +1089,15 @@
       this.out(g, 0.8, 0.7);
     }
     pluck(note, t, vel) {
-      const ctx = this.ctx, f = midi(note), g = ctx.createGain();
+      const ctx = this.ctx, T = this.T, f = midi(note), g = ctx.createGain();
       g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.11 * vel, t + 0.01);
+      g.gain.linearRampToValueAtTime(T.pluckGain * vel, t + 0.01);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 1.7);
       const end = t + 1.8;
-      const a = this.osc("sine", f, t, end), b = this.osc("sine", f * 2, t, end), c = this.osc("triangle", f * 4, t, t + 0.25);
+      const a = this.osc(T.pluckWave, f, t, end), b = this.osc("sine", f * 2, t, end), c = this.osc("triangle", f * 4, t, t + 0.25);
       const gb = ctx.createGain(); gb.gain.value = 0.22; const gc = ctx.createGain(); gc.gain.value = 0.05;
-      a.connect(g); b.connect(gb); gb.connect(g); c.connect(gc); gc.connect(g);
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = T.pluckLP;
+      a.connect(lp); lp.connect(g); b.connect(gb); gb.connect(g); c.connect(gc); gc.connect(g);
       this.out(g, 1, 0.5);
     }
     bell(note, t) {
@@ -793,6 +1110,29 @@
       const gb = ctx.createGain(); gb.gain.value = 0.18;
       a.connect(g); b.connect(gb); gb.connect(g);
       this.out(g, 0.7, 1.3);
+    }
+    /* โน้ตชิปสั้นๆ (เพลง arcade): คลื่นสี่เหลี่ยมที่กรองให้นุ่ม ดีดเร็ว */
+    chip(note, t, len) {
+      const ctx = this.ctx, f = midi(note), g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 2600;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.032, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+      const o = this.osc("square", f, t, t + len + 0.05);
+      o.connect(lp); lp.connect(g);
+      this.out(g, 0.9, 0.25);
+    }
+    /* หยดฝนกระทบหลังคา: คลิกสั้นๆ + โทนสูงแบบโลหะที่ดับเร็ว */
+    drop(t) {
+      const ctx = this.ctx, f = rand(1700, 4300), g = ctx.createGain();
+      const v = rand(0.012, 0.034);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + rand(0.05, 0.13));
+      const o = this.osc("sine", f, t, t + 0.16), o2 = this.osc("triangle", f * 1.51, t, t + 0.1);
+      const g2 = ctx.createGain(); g2.gain.value = 0.4;
+      o.connect(g); o2.connect(g2); g2.connect(g);
+      this.out(g, 0.8, 0.9);
     }
     bass(note, t, len, vel) {
       const ctx = this.ctx, f = midi(note), g = ctx.createGain();
@@ -835,32 +1175,34 @@
     }
 
     step(n, t) {
-      const s = n % 8, bar = Math.floor(n / 8);
-      const chord = PROGRESSIONS[Math.floor(bar / 8) % 2][Math.floor(bar / 2) % 4];
+      const T = this.T, s = n % 8, bar = Math.floor(n / 8);
+      const chord = T.progs[Math.floor(bar / 8) % T.progs.length][Math.floor(bar / 2) % 4];
       const [root, pad, pool] = chord;
-      const swung = t + (s % 2 ? this.stepDur * 0.16 : 0);
+      const swung = t + (s % 2 ? this.stepDur * T.swing : 0);
       const hum = () => rand(-0.008, 0.008);
 
       if (n % 16 === 0) pad.forEach((note, i) => this.padNote(note, t + i * 0.04, this.stepDur * 16));
       if (s === 0) this.bass(root, t, this.stepDur * 3.4, 1);
-      if (s === 5 && Math.random() < 0.5) this.bass(root + (Math.random() < 0.5 ? 0 : 7), swung, this.stepDur * 1.8, 0.7);
+      if (s === 5 && Math.random() < T.bassAlt) this.bass(root + (Math.random() < 0.5 ? 0 : 7), swung, this.stepDur * 1.8, 0.7);
 
-      const pp = [0.8, 0.2, 0.55, 0.4, 0.7, 0.25, 0.5, 0.35][s];
-      if (Math.random() < pp) {
+      if (Math.random() < T.pluckP[s]) {
         let i = Math.floor(rand(0, pool.length));
         if (i === this.lastPluck) i = (i + 1) % pool.length;
         this.lastPluck = i;
         this.pluck(pool[i], swung + hum(), rand(0.5, 1));
       }
-      if ((s === 0 || s === 4) && Math.random() < 0.24) {
-        this.mel = clamp(this.mel + Math.round(rand(-2, 2)), 0, PENTA.length - 1);
-        this.bell(PENTA[this.mel], swung + 0.02);
+      if ((s === 0 || s === 4) && Math.random() < T.bellP) {
+        this.mel = clamp(this.mel + Math.round(rand(-2, 2)), 0, T.penta.length - 1);
+        this.bell(T.penta[this.mel], swung + 0.02);
       }
+      if (T.arp) this.chip(pad[[0, 1, 2, 1, 3, 2, 1, 2][s]] + 12, swung, this.stepDur * 0.8);
+      if (T.rain > 0 && Math.random() < 0.55) this.drop(t + rand(0, this.stepDur));
 
-      if (this.beat) {
-        if (s === 0 || (s === 3 && Math.random() < 0.55) || (s === 4 && Math.random() < 0.45)) this.kick(t + hum(), s === 0 ? 1 : 0.7);
-        if (s === 2 || s === 6) this.snare(t + hum() + 0.004, rand(0.8, 1));
-        this.hat(swung + hum(), [1, 0.45, 0.8, 0.5, 1, 0.45, 0.8, 0.6][s] * rand(0.7, 1));
+      if (this.beat && T.beat > 0) {
+        const b = T.beat;
+        if (s === 0 || (s === 3 && Math.random() < 0.55) || (s === 4 && Math.random() < 0.45)) this.kick(t + hum(), (s === 0 ? 1 : 0.7) * b);
+        if (T.snare && (s === 2 || s === 6)) this.snare(t + hum() + 0.004, rand(0.8, 1) * b);
+        this.hat(swung + hum(), [1, 0.45, 0.8, 0.5, 1, 0.45, 0.8, 0.6][s] * rand(0.7, 1) * b);
       }
     }
 
@@ -889,12 +1231,14 @@
   }
 
   class FileTrack {
-    constructor(src, vol) {
+    /* loop = true เมื่อเป็นไฟล์เดียว; หลายไฟล์ (music.tracks) = จบแล้วเรียก onEnd เพื่อไปไฟล์ถัดไป */
+    constructor(src, vol, loop = true, onEnd = null) {
       // preload none: ไม่ยิงโหลดไฟล์ (และไม่ 404) จนกว่าจะกดเล่น; ถ้าไฟล์เสีย/หาไม่เจอ → failed = true แล้ว player สลับไปใช้ Synth
-      this.el = new Audio(); this.el.loop = true; this.el.preload = "none"; this.el.volume = clamp(vol ?? 0.35, 0, 1);
+      this.el = new Audio(); this.el.loop = loop; this.el.preload = "none"; this.el.volume = clamp(vol ?? 0.35, 0, 1);
       this.el.src = src;
       this.playing = false; this.analyser = null; this.wired = false; this.failed = false;
       this.el.addEventListener("error", () => { this.failed = true; });
+      if (onEnd) this.el.addEventListener("ended", onEnd);
       this.sameOrigin = false;
       try { this.sameOrigin = /^https?:$/.test(location.protocol) && new URL(src, location.href).origin === location.origin; } catch { /* ignore */ }
     }
@@ -919,15 +1263,71 @@
   }
 
   /* ---------------------------------------------------------
-     Player UI
+     Player UI + Media Session
+     playlist: เพลงสังเคราะห์ 3 เพลง (ค่าเริ่มต้น) | music.src = ไฟล์เดียว | music.tracks = [{ title, artist, src }]
      --------------------------------------------------------- */
   const player = (() => {
     const M = P.music || {};
     const box = $("#player"), btn = $("#playBtn"), vol = $("#vol"), volIcon = $("#volIcon");
+    const prevBtn = $("#prevBtn"), nextBtn = $("#nextBtn"), mini = $("#plMini"), collapseBtn = $("#plCollapse");
     const vu = $("#vu"), vctx = vu.getContext("2d");
-    let engine = M.src ? new FileTrack(M.src, M.volume) : new Synth(M);
-    let lastVol = M.volume ?? 0.35, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true;
+
+    const synthList = () => TRACKS.map((T, i) => ({
+      kind: "synth", ti: i,
+      title: i === 0 ? (M.title || T.title) : T.title,                                  // เพลงที่ 1 = เสียงเดิม ใช้ชื่อ/ศิลปินจาก config
+      artist: i === 0 && M.artist != null ? M.artist : T.artist,
+    }));
+    const fileItems = Array.isArray(M.tracks) ? M.tracks.filter((x) => x && x.src) : [];
+    let list = fileItems.length
+      ? fileItems.map((f) => ({ kind: "file", src: f.src, title: f.title, artist: f.artist }))
+      : M.src ? [{ kind: "file", src: M.src, title: M.title || "Lo-fi", artist: M.artist }] : synthList();
+    let idx = 0, synth = null;
+    const files = new Map();
+    const startVol = M.volume ?? 0.35;
+    function engineOf(i) {
+      const it = list[i];
+      if (it.kind === "synth") return synth || (synth = new Synth({ ...M, volume: +vol.value || startVol }));
+      let e = files.get(i);
+      if (!e) { e = new FileTrack(it.src, +vol.value || startVol, list.length < 2, () => go(1)); files.set(i, e); }
+      return e;
+    }
+    let engine = engineOf(0);
+    let lastVol = startVol, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true;
     const vw = 60, vh = 34;
+
+    // ---- Media Session: หน้าจอล็อก/ศูนย์ควบคุมของมือถือ (artwork = ไอคอนบัตร) ----
+    const ms = "mediaSession" in navigator ? navigator.mediaSession : null;
+    const abs = (u) => new URL(u, location.href).href;
+    let keep = null;                  // <audio> เงียบๆ: Chrome มือถือแสดงตัวควบคุมล็อกสกรีนเมื่อมี media element เล่นอยู่ (Web Audio ล้วนไม่พอ)
+    function silentAudio() {
+      const n = 8000, b = new Uint8Array(44 + n), dv = new DataView(b.buffer);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) b[o + i] = s.charCodeAt(i); };
+      w(0, "RIFF"); dv.setUint32(4, 36 + n, true); w(8, "WAVEfmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); w(36, "data"); dv.setUint32(40, n, true);
+      b.fill(128, 44);
+      const a = new Audio(URL.createObjectURL(new Blob([b], { type: "audio/wav" })));
+      a.loop = true;
+      return a;
+    }
+    const itemTitle = (it) => tx(it.title) || "Lo-fi";
+    const itemArtist = (it) => tx(it.artist);
+    function msSync() {
+      if (!ms) return;
+      const it = list[idx];
+      try {
+        ms.metadata = new MediaMetadata({
+          title: itemTitle(it), artist: itemArtist(it), album: ownerName(),
+          artwork: [{ src: abs("icons/icon-192.png"), sizes: "192x192", type: "image/png" }, { src: abs("icons/icon-512.png"), sizes: "512x512", type: "image/png" }],
+        });
+      } catch { /* MediaMetadata unsupported */ }
+      try { ms.playbackState = engine.playing ? "playing" : "paused"; } catch { /* ignore */ }
+      const many = list.length > 1;
+      const set = (a, fn) => { try { ms.setActionHandler(a, fn); } catch { /* action unsupported */ } };
+      set("play", () => play());
+      set("pause", () => pausePlayback());
+      set("previoustrack", many ? () => go(-1) : null);
+      set("nexttrack", many ? () => go(1) : null);
+    }
 
     function sizeVU() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -935,17 +1335,42 @@
       vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       wakeVU();
     }
+    function labels() {
+      const it = list[idx], title = itemTitle(it), artist = itemArtist(it);
+      const tt = $("#trackTitle"), ta = $("#trackArtist");
+      tt.textContent = title; ta.textContent = artist;
+      tt.lang = langOf(title); ta.lang = langOf(artist);
+      prevBtn.hidden = nextBtn.hidden = list.length < 2;
+    }
+    function miniLabel() {
+      mini.setAttribute("aria-label", t("openPlayer") + " — " + (engine.playing ? t("statePlaying") : t("statePaused")));
+    }
+    function relabel() {
+      labels(); miniLabel(); msSync();
+      btn.setAttribute("aria-label", engine.playing ? t("pause") : t("play"));
+      volIcon.setAttribute("aria-label", +vol.value === 0 ? t("unmute") : t("mute"));
+    }
     function paint() {
       btn.replaceChildren(icon(engine.playing ? "pause" : "play"));
-      btn.setAttribute("aria-label", engine.playing ? "Pause" : "Play");
+      btn.setAttribute("aria-label", engine.playing ? t("pause") : t("play"));
       box.classList.toggle("playing", !!engine.playing);
+      miniLabel();
+      $("#miniState").replaceChildren(icon(engine.playing ? "pause" : "play"));
+      if (ms) { try { ms.playbackState = engine.playing ? "playing" : "paused"; } catch { /* ignore */ } }
+      if (engine instanceof Synth) {
+        keep = keep || silentAudio();
+        if (engine.playing) keep.play().catch(() => {}); else keep.pause();
+      } else if (keep) keep.pause();
       wakeVU();
     }
-    // ไฟล์เพลงใช้ไม่ได้ (หาไม่เจอ / ถอดรหัสไม่ได้) → แจ้งเป็นภาษาไทยแล้วใช้เพลงที่สร้างสดแทน
+    // ไฟล์เพลงใช้ไม่ได้ (หาไม่เจอ / ถอดรหัสไม่ได้) → แจ้งแล้วใช้เพลงที่สร้างสดแทน (3 เพลงสังเคราะห์)
     async function useSynth() {
-      engine = new Synth({ ...M, volume: +vol.value });
+      files.forEach((e) => e.pause());
+      list = synthList(); idx = 0; synth = null; files.clear();
+      engine = engineOf(0);
       bins = null;
-      toast("ไม่พบไฟล์เพลง — เปลี่ยนไปเล่นเพลง lo-fi ที่สร้างสดแทน");
+      toast(t("noFile"));
+      labels(); msSync();
       await engine.start();
     }
     async function toggle() {
@@ -957,19 +1382,60 @@
       }
       paint();
     }
+    const play = async () => { if (!engine.playing) await toggle(); };
+    const pausePlayback = async () => { if (engine.playing) await toggle(); };
+
+    /* ข้ามเพลง: เพลงสังเคราะห์ → crossfade ในเอนจินเดิม; ไฟล์ → หยุดอันเก่า เล่นอันใหม่ต่อถ้ากำลังเล่นอยู่ — สถานะเล่น/หยุดคงเดิม */
+    async function go(d) {
+      if (list.length < 2) return;
+      const was = engine.playing;
+      idx = (idx + d + list.length) % list.length;
+      const it = list[idx], next = engineOf(idx);
+      if (next !== engine) { if (was) engine.pause(); engine = next; bins = null; }
+      engine.setVolume(+vol.value);
+      if (it.kind === "synth") engine.setTrack(it.ti);
+      labels();
+      if (was && !engine.playing) {
+        try { await engine.start(); }
+        catch (e) { if (engine.failed) { try { await useSynth(); } catch { /* give up */ } } else console.warn("Audio could not start:", e); }
+      }
+      paint(); msSync();
+    }
+
     function setVol(v) {
       vol.value = v;
       vol.style.setProperty("--v", v * 100 + "%");
       vol.setAttribute("aria-valuetext", Math.round(v * 100) + "%");
       volIcon.replaceChildren(icon(v === 0 ? "mute" : "volume"));
-      volIcon.setAttribute("aria-label", v === 0 ? "Unmute" : "Mute");
+      volIcon.setAttribute("aria-label", v === 0 ? t("unmute") : t("mute"));
       engine.setVolume(v);
     }
     btn.addEventListener("click", toggle);
+    prevBtn.addEventListener("click", () => go(-1));
+    nextBtn.addEventListener("click", () => go(1));
     vol.addEventListener("input", () => { if (+vol.value > 0) lastVol = +vol.value; setVol(+vol.value); });
     volIcon.addEventListener("click", () => setVol(+vol.value > 0 ? 0 : lastVol || 0.35));
-    setVol(M.volume ?? 0.35);
+
+    /* จอเตี้ยบนโทรศัพท์ (กว้าง < 760 และสูง ≤ 700): เริ่มแบบย่อเป็นปุ่มกลม แตะเพื่อขยายเป็นแถบ — CSS แสดงปุ่ม/แถบตามคลาส .collapsed เฉพาะใน media query นี้ */
+    const mqCompact = matchMedia("(max-width: 759px) and (max-height: 700px)");
+    let collapsed = false;
+    function setCollapsed(c, focus) {
+      collapsed = c;
+      box.classList.toggle("collapsed", c);
+      mini.setAttribute("aria-expanded", String(!c));
+      if (!c) wakeVU();
+      if (focus) (c ? mini : btn).focus({ preventScroll: true });
+    }
+    mini.addEventListener("click", () => setCollapsed(false, true));
+    collapseBtn.addEventListener("click", () => setCollapsed(true, true));
+    const onCompact = (e) => setCollapsed(e.matches);
+    if (mqCompact.addEventListener) mqCompact.addEventListener("change", onCompact); else mqCompact.addListener(onCompact);
+    setCollapsed(mqCompact.matches);
+
+    setVol(startVol);
+    labels();
     paint();
+    msSync();
 
     /* The needle only animates while there is something to move: playing, or still settling
        to rest after pause. Then the rAF loop stops (also while the tab is hidden / VU not shown). */
@@ -1018,7 +1484,7 @@
     }
     sizeVU();
     const toggleMute = () => volIcon.click();
-    return { toggle, toggleMute, sizeVU, wakeVU };
+    return { toggle, play, pause: pausePlayback, next: () => go(1), prev: () => go(-1), toggleMute, sizeVU, wakeVU, relabel, isCollapsed: () => collapsed };
   })();
 
   /* ---------------------------------------------------------
@@ -1026,11 +1492,12 @@
      --------------------------------------------------------- */
   let toastTimer;
   function toast(msg) {
-    const t = $("#toast");
-    t.textContent = msg;
-    t.classList.add("show");
+    const tt = $("#toast");
+    tt.textContent = msg;
+    tt.lang = lang;
+    tt.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+    toastTimer = setTimeout(() => tt.classList.remove("show"), 1800);
   }
 
   async function copyText(text) {
@@ -1047,14 +1514,14 @@
   function setupShare() {
     $("#shareBtn").addEventListener("click", async () => {
       if (navigator.share) {
-        try { await navigator.share({ title: P.name || "", url: location.href }); return; }
+        try { await navigator.share({ title: ownerName(), url: location.href }); return; }
         catch (e) { if (e && e.name === "AbortError") return; /* otherwise fall back to copy */ }
       }
-      toast((await copyText(location.href)) ? "คัดลอกลิงก์แล้ว ✓" : "คัดลอกไม่สำเร็จ");
+      toast((await copyText(location.href)) ? t("copied") : t("copyFail"));
     });
   }
 
-  // คีย์ลัดตัวอักษรเดียว (M / K) ปิดได้ด้วย shortcuts: false ใน config.js (WCAG 2.1.4)
+  // คีย์ลัดตัวอักษรเดียว (M / K / N / P / F) ปิดได้ด้วย shortcuts: false ใน config.js (WCAG 2.1.4)
   function setupShortcuts() {
     if (P.shortcuts === false) return;
     addEventListener("keydown", (e) => {
@@ -1065,6 +1532,9 @@
       const k = e.key.toLowerCase();
       if (k === "m") { e.preventDefault(); player.toggleMute(); }
       else if (k === "k") { e.preventDefault(); player.toggle(); }
+      else if (k === "n") { e.preventDefault(); player.next(); }
+      else if (k === "p") { e.preventDefault(); player.prev(); }
+      else if (k === "f") { e.preventDefault(); flip.toggle(); }
     });
   }
 
@@ -1080,8 +1550,7 @@
     let data = null, seq = 0, ctl = null, lastKey = "";
 
     const safeImg = (u) => (typeof u === "string" && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net|i\.scdn\.co)\//.test(u) ? u : "");
-    const verbs = { 0: "Playing", 1: "Streaming", 2: "Listening to", 3: "Watching", 5: "Competing in" };
-    const STATUS = { online: "online", idle: "idle", dnd: "do not disturb", offline: "offline" };
+    const verbKey = { 0: "playing", 1: "streaming", 2: "listening", 3: "watching", 5: "competing" };
     // ข้อมูลที่เอาไปต่อเป็น URL ต้องผ่านรูปแบบที่คาดไว้ก่อน แล้วค่อยผ่าน safeImg อีกชั้น
     const ID_RE = /^\d{5,25}$/, HASH_RE = /^(a_)?[0-9a-f]{32}$/, APP_RE = /^\d+$/, KEY_RE = /^[\w-]+$/, PATH_RE = /^[\w\-./%~+=&?:@]+$/;
 
@@ -1127,8 +1596,8 @@
       const status = ["online", "idle", "dnd"].includes(d.discord_status) ? d.discord_status : "offline";
       const acts = Array.isArray(d.activities) ? d.activities : [];
       const custom = acts.find((a) => a.type === 4);
-      const statusText = custom ? ((custom.emoji && !custom.emoji.id ? custom.emoji.name + " " : "") + (custom.state || "")).trim() : { online: "Online", idle: "Idle", dnd: "Do not disturb", offline: "Offline" }[status];
-      const dotAttrs = { class: "status", role: "img", "aria-label": "Discord: " + STATUS[status], "data-state": status };
+      const statusText = custom ? ((custom.emoji && !custom.emoji.id ? custom.emoji.name + " " : "") + (custom.state || "")).trim() : t(status);
+      const dotAttrs = { class: "status", role: "img", "aria-label": "Discord: " + t(status), "data-state": status };
 
       box.replaceChildren(
         el("div", { class: "pr-head" },
@@ -1138,12 +1607,12 @@
 
       if (d.listening_to_spotify && validSpotify(d.spotify)) {
         const sp = d.spotify;
-        box.append(block("Listening to Spotify", sp.song || "", sp.artist || "", "0:00", safeImg(sp.album_art_url), true));
+        box.append(block(t("listenSpotify"), sp.song || "", sp.artist || "", "0:00", safeImg(sp.album_art_url), true));
         box.lastChild.dataset.kind = "spotify";
       }
       const game = acts.find(isGame);
       if (game) {
-        const b = block((verbs[game.type] || "Playing") + " " + (game.name || ""), game.details || game.name || "", game.state || "", game.timestamps && game.timestamps.start ? "0:00" : "", assetUrl(game), false);
+        const b = block(t(verbKey[game.type] || "playing") + " " + (game.name || ""), game.details || game.name || "", game.state || "", game.timestamps && game.timestamps.start ? "0:00" : "", assetUrl(game), false);
         b.dataset.kind = "game";
         box.append(b);
       }
@@ -1151,7 +1620,7 @@
       // จุดสถานะบนบัตร: ซ่อนไว้จนกว่าจะมีข้อมูลจริง (ไม่โชว์ "online" ลอยๆ)
       const dot = $("#status");
       if (dot) {
-        dot.dataset.state = status; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Discord: " + STATUS[status]); dot.hidden = false;
+        dot.dataset.state = status; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Discord: " + t(status)); dot.hidden = false;
       }
       tick();
     }
@@ -1173,7 +1642,7 @@
       if (g && act && act.timestamps && Number.isFinite(act.timestamps.start)) {
         const spans = g.querySelectorAll(".pr-txt span");
         const last = spans[spans.length - 1];
-        if (last) last.textContent = clock(now - act.timestamps.start) + " elapsed";
+        if (last) last.textContent = clock(now - act.timestamps.start) + " " + t("elapsed");
       }
     }
 
@@ -1214,6 +1683,7 @@
       finally { clearTimeout(timer); }
     }
     return {
+      relabel() { if (data) render(); },                      // สลับภาษา: วาดการ์ดใหม่จากข้อมูลล่าสุด
       start() {
         load();
         if (!demo) loop(load, 20000, load);                   // กลับมาที่แท็บ = ดึงใหม่ทันที
@@ -1230,8 +1700,15 @@
   let tabsCtl = null;
 
   // ระหว่างอยู่หน้า splash ทั้งหน้าที่เหลือ inert (คีย์บอร์ด/screen reader เข้าไม่ถึง) จนกว่าจะ enter()
+  // เบราว์เซอร์ที่ไม่รู้จัก inert (เช่น Safari < 15.5): ซ่อนด้วย visibility:hidden + aria-hidden แทน (โฟกัส/screen reader เข้าไม่ถึงเช่นกัน)
+  const HAS_INERT = "inert" in HTMLElement.prototype;
   const behindSplash = () => [$("#stage"), $(".themes")].filter(Boolean);
-  const setInert = (on) => behindSplash().forEach((n) => (on ? n.setAttribute("inert", "") : n.removeAttribute("inert")));
+  const setInert = (on) => behindSplash().forEach((n) => {
+    if (on) n.setAttribute("inert", ""); else n.removeAttribute("inert");
+    if (HAS_INERT) return;
+    if (on) { n.setAttribute("aria-hidden", "true"); n.style.visibility = "hidden"; }
+    else { n.removeAttribute("aria-hidden"); n.style.visibility = ""; }
+  });
 
   function startBio() {
     const lines = bioLines();
@@ -1266,19 +1743,25 @@
     $("#typed").textContent = bioLines()[0] || "";
     showViews();
     $(".layout").append(el("div", { class: "og-side" },
-      el("p", { class: "og-handle mono", text: "@" + (P.handle || P.name || "") }),
-      el("h2", { class: "og-name", text: P.name || "your name" }),
-      el("p", { class: "og-role", text: P.role || "Developer" })));
+      el("p", { class: "og-handle mono", text: "@" + handleOf() }),
+      el("h2", { class: "og-name", text: ownerName() }),
+      el("p", { class: "og-role", text: tx(P.role) || "Developer" })));
   }
 
   function boot() {
     if (OG) root.classList.add("og");
-    renderProfile();
+    lang = pickLang();
+    root.lang = lang;
+    applyI18n();
+    renderContent();
+    renderBack();
+    buildQr();
     setupBackground();
     setupThemePicker();
     tabsCtl = setupTabs();
     setupShare();
     setupShortcuts();
+    $("#langBtn").addEventListener("click", () => { setLang(lang === "th" ? "en" : "th", true); toast(t("langSet")); });
     setupClock();
     showViews = setupViews($("#views"));
     if (!OG) setupTitleAnimation();
@@ -1297,7 +1780,7 @@
     // splash
     setInert(true);
     const word = $("#splashTyped");
-    const line = "tap to pick up your pass";
+    const line = t("splashLine");
     if (reduced) word.textContent = line;
     else setTimeout(() => typeOnce(word, line, 70), 350);
     splash.addEventListener("click", enter);
