@@ -6,8 +6,11 @@ window.PROFILE = {
   /* ---------- ตัวตน ---------- */
   name: "kittiphon",
   handle: "kittiphon",            // แสดงเป็น @handle
-  uid: 1,                         // เลขมุมขวาบนของการ์ด (#001)
+  uid: 1,                         // เลข ID NO. ที่พิมพ์บนบัตร (001) และใช้ทำบาร์โค้ด
   verified: true,                 // ติ๊กถูกข้างชื่อ
+  role: "Developer",              // บรรทัดตำแหน่งใต้ @handle บนบัตร
+  badgeLabel: "ALL ACCESS",       // ข้อความบนแถบสีของบัตร
+  stamp: "STAFF",                 // ข้อความบนตราประทับที่เอียงๆ ข้างรูป
   avatar: "",                     // path หรือ URL รูปโปรไฟล์ — เว้นว่าง = สร้างรูปให้อัตโนมัติ
 
   /* ข้อความพิมพ์ดีดใต้ชื่อ (วนไปเรื่อยๆ) */
@@ -22,7 +25,7 @@ window.PROFILE = {
   timezone: "Asia/Bangkok",       // ใช้แสดงนาฬิกาสด (IANA timezone)
   pronouns: "",                   // เช่น "he/him" — เว้นว่างถ้าไม่แสดง
 
-  /* ---------- แบดจ์ (เอาเมาส์ชี้เพื่อดูคำอธิบาย) ---------- */
+  /* ---------- แบดจ์ = สติกเกอร์ไดคัทที่แปะขอบล่างบัตร (เอาเมาส์ชี้เพื่อดูคำอธิบาย) ---------- */
   badges: [
     { emoji: "💻", label: "Developer" },
     { emoji: "🎮", label: "Gamer" },
@@ -101,10 +104,10 @@ window.PROFILE = {
   },
 
   /* ---------- พื้นหลัง ----------
-     image / video = path หรือ URL (เว้นว่างใช้พื้นหลังแอนิเมชันเริ่มต้น) */
+     image / video = path หรือ URL (เว้นว่างใช้พื้นโต๊ะสีเข้มเริ่มต้น) */
   background: { image: "", video: "", dim: 0.45 },
 
-  theme: "violet",                // violet | ocean | rose | emerald | sunset
+  theme: "orange",                // orange | lime | cobalt | red | pink  (สีหมึก / สีสายคล้องบัตร)
   titleAnimation: true,           // ชื่อแท็บเบราว์เซอร์พิมพ์ดีดแบบ gun.lol
   views: { base: 0 },             // ตัวนับนี้นับในเบราว์เซอร์ของผู้ชมแต่ละคน (ไม่ใช่ยอดรวมจริง)
 };

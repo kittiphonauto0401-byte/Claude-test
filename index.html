@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="th" data-theme="violet">
+<html lang="th" data-theme="orange">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>kittiphon</title>
   <meta name="description" content="Personal bio page — links, about me, and good vibes.">
-  <meta name="theme-color" content="#06060b">
+  <meta name="theme-color" content="#161513">
   <meta property="og:type" content="profile">
   <meta property="og:title" content="kittiphon">
   <meta property="og:description" content="Personal bio page — links, about me, and good vibes.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='32' fill='url(%23g)'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='12' y='3' width='40' height='58' rx='5' fill='%23efe9dc'/%3E%3Crect x='25' y='8' width='14' height='4' rx='2' fill='%23161513'/%3E%3Crect x='12' y='17' width='40' height='11' fill='%23ff5a1f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
   <noscript><style>.reveal{opacity:1!important;transform:none!important}.splash,.player{display:none!important}</style></noscript>
 </head>
@@ -17,20 +17,25 @@
 
   <!-- ===== Click to enter ===== -->
   <button id="splash" class="splash" type="button" aria-label="Click to enter">
+    <span class="sp-pass" aria-hidden="true">
+      <i class="sp-strap"></i>
+      <span class="sp-card">
+        <i class="sp-slot"></i>
+        <b class="sp-band">ALL ACCESS</b>
+        <i class="sp-photo"></i>
+        <i class="sp-line"></i><i class="sp-line short"></i>
+      </span>
+    </span>
     <span class="splash-text"><span id="splashTyped"></span><i class="caret"></i></span>
     <small>♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด</small>
   </button>
 
-  <!-- ===== Background layers ===== -->
+  <!-- ===== Desk (background) ===== -->
   <div class="bg" aria-hidden="true">
     <div class="bg-media" id="bgMedia"></div>
-    <div class="aurora"><i></i><i></i><i></i></div>
-    <canvas id="net"></canvas>
     <div class="grain"></div>
-    <div class="vignette"></div>
+    <i class="reg r1"></i><i class="reg r2"></i><i class="reg r3"></i><i class="reg r4"></i>
   </div>
-  <canvas id="fx" aria-hidden="true"></canvas>
-  <div class="cursor" id="cursor" aria-hidden="true"><i class="ring"></i><i class="dot"></i></div>
 
   <!-- ===== Theme picker ===== -->
   <div class="themes reveal" style="--i:12">
@@ -41,90 +46,132 @@
 
   <!-- ===== Main ===== -->
   <main class="stage" id="stage">
-    <div class="tilt" id="tilt">
-      <article class="card" id="card">
-        <div class="glare" aria-hidden="true"></div>
+    <div class="layout">
 
-        <header class="topbar reveal" style="--i:0">
-          <span class="pill tip" data-tip="Profile views"><span class="ico" data-icon="eye"></span><b id="views" class="mono">0</b></span>
-          <span class="pill mono tip" data-tip="User ID" id="uid">#001</span>
-        </header>
+      <!-- Badge on a lanyard -->
+      <section class="badge-zone" aria-label="Profile">
+        <div class="hang" id="hang">
+          <div class="pendulum" id="pendulum">
+            <div class="strap" aria-hidden="true"><span class="strap-text" id="strapText"></span></div>
+            <div class="swing" id="swing">
+              <svg class="clip" viewBox="0 0 60 84" aria-hidden="true">
+                <rect x="21" y="0" width="18" height="30" rx="2" class="clip-metal"/>
+                <rect x="24" y="5" width="12" height="9" rx="2" class="clip-hole"/>
+                <path d="M30 28v22" class="clip-wire"/>
+                <rect x="14" y="44" width="32" height="26" rx="5" class="clip-metal"/>
+                <rect x="19" y="52" width="22" height="9" rx="3" class="clip-hole"/>
+                <path d="M16 47h28" class="clip-shine"/>
+              </svg>
+              <article class="badge" id="badge">
+                <i class="slot" aria-hidden="true"></i>
+                <header class="band"><b id="badgeLabel">ALL ACCESS</b><span class="mono" id="bandYear">★</span></header>
 
-        <section class="identity">
-          <div class="avatar reveal" style="--i:1">
-            <span class="avatar-glow"></span>
-            <span class="avatar-ring"></span>
-            <img id="avatar" alt="Profile picture" width="124" height="124" decoding="async">
-            <span class="status" id="status" data-state="online"></span>
+                <div class="b-main">
+                  <figure class="photo">
+                    <img id="avatar" alt="Profile picture" width="140" height="170" decoding="async" draggable="false">
+                    <span class="status" id="status" data-state="online"></span>
+                  </figure>
+                  <div class="b-side">
+                    <p class="idno tip" data-tip="User ID"><span class="lbl">ID NO.</span><b class="mono" id="uid">001</b></p>
+                    <p class="entries tip" data-tip="Profile views"><span class="lbl">ENTRIES</span><b class="mono" id="views">0</b></p>
+                    <div class="stamp" id="stamp" aria-hidden="true"><span id="stampText">STAFF</span></div>
+                  </div>
+                </div>
+
+                <h1 class="name">
+                  <span class="name-text" id="name"></span>
+                  <span class="verified tip" id="verified" data-tip="Verified"><span class="ico" data-icon="verified"></span></span>
+                </h1>
+                <p class="handle mono" id="handle"></p>
+                <p class="role" id="role"></p>
+                <p class="bio"><span id="typed"></span><i class="caret"></i></p>
+
+                <hr class="perf">
+
+                <ul class="meta">
+                  <li id="metaLoc" class="tip" data-tip="Location"><span class="ico" data-icon="pin"></span><span></span></li>
+                  <li id="metaTime" class="tip" data-tip="Local time"><span class="ico" data-icon="clock"></span><span class="mono"></span></li>
+                  <li id="metaPro" hidden><span class="ico" data-icon="user"></span><span></span></li>
+                </ul>
+
+                <div class="codebox" aria-hidden="true">
+                  <svg id="barcode" viewBox="0 0 200 10" preserveAspectRatio="none"></svg>
+                  <span class="code-txt mono" id="codeTxt"></span>
+                </div>
+
+                <ul class="badges" id="badges"></ul>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Board: status note + paper sheet -->
+      <div class="board">
+        <!-- Discord presence (Lanyard) -->
+        <aside class="presence reveal" id="presence" hidden style="--i:10" aria-label="Discord status"></aside>
+
+        <div class="sheet reveal" style="--i:5">
+          <i class="tape t1" aria-hidden="true"></i><i class="tape t2" aria-hidden="true"></i>
+
+          <div class="tabs" id="tabs" role="tablist" aria-label="Sections">
+            <i class="tab-ind" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M1 6.5C14 2.5 22 8 38 5S64 3 78 6.2 93 4 99 5.5" vector-effect="non-scaling-stroke"/></svg></i>
+            <button id="tab-links" role="tab" type="button" aria-controls="panel-links" aria-selected="true">Links</button>
+            <button id="tab-projects" role="tab" type="button" aria-controls="panel-projects" aria-selected="false" tabindex="-1">Projects</button>
+            <button id="tab-about" role="tab" type="button" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button>
           </div>
 
-          <h1 class="name reveal" style="--i:2">
-            <span class="name-wrap"><span class="name-text" id="name"></span></span>
-            <span class="verified tip" id="verified" data-tip="Verified"><span class="ico" data-icon="verified"></span></span>
-          </h1>
-          <p class="handle mono reveal" id="handle" style="--i:3"></p>
-          <p class="bio reveal" style="--i:4"><span id="typed"></span><i class="caret"></i></p>
+          <div class="panels">
+            <section class="panel" id="panel-links" role="tabpanel" aria-labelledby="tab-links">
+              <ul class="socials" id="socials"></ul>
+              <div class="links" id="links"></div>
+            </section>
 
-          <ul class="badges reveal" id="badges" style="--i:5"></ul>
+            <section class="panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+              <div class="projects" id="projects"></div>
+            </section>
 
-          <ul class="meta reveal" style="--i:6">
-            <li id="metaLoc" class="tip" data-tip="Location"><span class="ico" data-icon="pin"></span><span></span></li>
-            <li id="metaTime" class="tip" data-tip="Local time"><span class="ico" data-icon="clock"></span><span class="mono"></span></li>
-            <li id="metaPro" hidden><span class="ico" data-icon="user"></span><span></span></li>
-          </ul>
-        </section>
+            <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+              <p class="about-text" id="aboutText"></p>
+              <div class="stats" id="stats"></div>
+              <ul class="gh-row mono" id="ghRow" hidden aria-label="GitHub"></ul>
+              <h2 class="sec">Skills</h2>
+              <ul class="chips" id="skills"></ul>
+              <h2 class="sec">Fun facts</h2>
+              <ul class="facts" id="facts"></ul>
+            </section>
+          </div>
 
-        <div class="tabs reveal" id="tabs" role="tablist" aria-label="Sections" style="--i:7">
-          <i class="tab-ind" aria-hidden="true"></i>
-          <button id="tab-links" role="tab" type="button" aria-controls="panel-links" aria-selected="true">Links</button>
-          <button id="tab-projects" role="tab" type="button" aria-controls="panel-projects" aria-selected="false" tabindex="-1">Projects</button>
-          <button id="tab-about" role="tab" type="button" aria-controls="panel-about" aria-selected="false" tabindex="-1">About</button>
+          <footer class="foot mono">© <span id="year"></span> <span id="footName"></span> · made with <span class="heart">♥</span></footer>
         </div>
+      </div>
 
-        <div class="panels reveal" style="--i:8">
-          <section class="panel" id="panel-links" role="tabpanel" aria-labelledby="tab-links">
-            <ul class="socials" id="socials"></ul>
-            <div class="links" id="links"></div>
-          </section>
-
-          <section class="panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
-            <div class="projects" id="projects"></div>
-          </section>
-
-          <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
-            <p class="about-text" id="aboutText"></p>
-            <div class="stats" id="stats"></div>
-            <ul class="gh-row" id="ghRow" hidden aria-label="GitHub"></ul>
-            <h2 class="sec">Skills</h2>
-            <ul class="chips" id="skills"></ul>
-            <h2 class="sec">Fun facts</h2>
-            <ul class="facts" id="facts"></ul>
-          </section>
-        </div>
-
-        <footer class="foot reveal mono" style="--i:9">© <span id="year"></span> <span id="footName"></span> · made with <span class="heart">♥</span></footer>
-      </article>
     </div>
-
-    <!-- Discord presence (Lanyard) -->
-    <aside class="presence reveal" id="presence" hidden style="--i:10" aria-label="Discord status"></aside>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- ===== Music player ===== -->
+  <!-- ===== Music player: cassette ===== -->
   <div class="player" id="player" role="group" aria-label="Music player">
-    <div class="vinyl" aria-hidden="true"></div>
-    <div class="track">
-      <b id="trackTitle"></b>
-      <span id="trackArtist"></span>
+    <div class="cassette">
+      <div class="label">
+        <div class="track">
+          <b id="trackTitle"></b>
+          <span id="trackArtist" class="mono"></span>
+        </div>
+        <canvas id="vu" class="vu" width="60" height="34" aria-hidden="true"></canvas>
+      </div>
+      <div class="deck-window" aria-hidden="true">
+        <svg class="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="reel-tape"/><circle cx="12" cy="12" r="5.2" class="reel-hub"/><path d="M12 7.6v2.2M12 14.2v2.2M7.6 12h2.2M14.2 12h2.2" class="reel-spoke"/></svg>
+        <i class="tape-run"></i>
+        <svg class="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" class="reel-tape"/><circle cx="12" cy="12" r="5.2" class="reel-hub"/><path d="M12 7.6v2.2M12 14.2v2.2M7.6 12h2.2M14.2 12h2.2" class="reel-spoke"/></svg>
+      </div>
     </div>
-    <canvas id="viz" class="viz" width="56" height="26" aria-hidden="true"></canvas>
     <button class="pbtn" id="playBtn" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
-    <label class="vol tip" data-tip="Volume">
-      <span class="ico" id="volIcon" data-icon="volume"></span>
+    <div class="vol tip" data-tip="Volume">
+      <button class="vbtn ico" id="volIcon" type="button" aria-label="Mute" data-icon="volume"></button>
       <input id="vol" type="range" min="0" max="1" step="0.01" value="0.35" aria-label="Volume">
-    </label>
+    </div>
   </div>
 
   <noscript><p style="position:fixed;inset:auto 0 24px;text-align:center;color:#aaa;font:14px sans-serif">Please enable JavaScript to view this profile.</p></noscript>

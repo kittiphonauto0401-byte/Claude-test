@@ -1,6 +1,6 @@
 /* ==========================================================
    Bio page engine — reads everything from config.js
-   Sections: helpers · icons · render · effects · audio · discord · boot
+   Sections: helpers · icons · themes · render · badge physics · audio · discord · boot
    ========================================================== */
 (() => {
   "use strict";
@@ -18,7 +18,6 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const root = document.documentElement;
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -43,12 +42,6 @@
     return n;
   }
 
-  const rgbArr = (name) => getComputedStyle(root).getPropertyValue(name).trim().split(/\s+/).map(Number);
-  const rgbStr = (name) => rgbArr(name).join(",");
-  const luminance = (hex) => {
-    const n = parseInt(hex, 16);
-    return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-  };
   const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 
   const graphemes = (s) =>
@@ -98,60 +91,54 @@
      Themes
      --------------------------------------------------------- */
   const THEMES = {
-    violet: ["#8b5cf6", "#f472b6"],
-    ocean: ["#38bdf8", "#6366f1"],
-    rose: ["#fb7185", "#fbbf24"],
-    emerald: ["#34d399", "#a3e635"],
-    sunset: ["#f97316", "#ec4899"],
+    orange: "#ff5a1f",
+    lime: "#c9f03a",
+    cobalt: "#2b4be0",
+    red: "#d3271c",
+    pink: "#ff4d9d",
   };
+  // names from the previous design still work in config.js / saved choices
+  const LEGACY = { violet: "cobalt", ocean: "cobalt", rose: "pink", emerald: "lime", sunset: "orange" };
+  const themeName = (n) => (THEMES[n] ? n : LEGACY[n] || "orange");
 
-  let avatarIsGenerated = false;
-
+  // generated fallback photo: a silhouette + letter on paper (the CSS duotone inks it)
   function makeAvatar() {
-    const [a, b] = [rgbStr("--a-rgb"), rgbStr("--b-rgb")];
     const letter = escXml(graphemes(P.name || "?")[0].toUpperCase());
     const s =
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs>` +
-      `<linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='rgb(${a})'/><stop offset='1' stop-color='rgb(${b})'/></linearGradient>` +
-      `<radialGradient id='h' cx='.28' cy='.2' r='.9'><stop offset='0' stop-color='#fff' stop-opacity='.4'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs>` +
-      `<rect width='200' height='200' fill='url(#g)'/><circle cx='160' cy='170' r='70' fill='#000' opacity='.18'/><circle cx='30' cy='20' r='60' fill='#fff' opacity='.12'/>` +
-      `<rect width='200' height='200' fill='url(#h)'/>` +
-      `<text x='100' y='134' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='104' font-weight='700' fill='#fff'>${letter}</text></svg>`;
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 170'>` +
+      `<rect width='140' height='170' fill='#f1ece0'/><rect y='128' width='140' height='42' fill='#6b665b'/>` +
+      `<circle cx='70' cy='62' r='30' fill='#2a2722'/><path d='M14 170c0-42 25-62 56-62s56 20 56 62z' fill='#2a2722'/>` +
+      `<text x='70' y='160' text-anchor='middle' font-family='Arial Black,Helvetica,Arial,sans-serif' font-size='44' font-weight='900' fill='#f1ece0'>${letter}</text></svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
   }
 
-  function setFavicon() {
-    const [a, b] = [rgbStr("--a-rgb"), rgbStr("--b-rgb")];
+  // favicon = tiny badge in the current ink colour
+  function setFavicon(hex) {
     const letter = escXml(graphemes(P.name || "?")[0].toUpperCase());
     const s =
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>` +
-      `<stop offset='0' stop-color='rgb(${a})'/><stop offset='1' stop-color='rgb(${b})'/></linearGradient></defs>` +
-      `<circle cx='32' cy='32' r='32' fill='url(#g)'/><text x='32' y='44' font-size='34' font-family='Helvetica,Arial,sans-serif' font-weight='700' text-anchor='middle' fill='#fff'>${letter}</text></svg>`;
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>` +
+      `<rect x='12' y='3' width='40' height='58' rx='5' fill='#efe9dc'/><rect x='25' y='8' width='14' height='4' rx='2' fill='#161513'/>` +
+      `<rect x='12' y='17' width='40' height='11' fill='${hex}'/>` +
+      `<text x='32' y='53' font-size='22' font-family='Arial Black,Helvetica,Arial,sans-serif' font-weight='900' text-anchor='middle' fill='#1c1a17'>${letter}</text></svg>`;
     let link = $('link[rel="icon"]');
     if (!link) { link = el("link", { rel: "icon" }); document.head.append(link); }
     link.href = "data:image/svg+xml," + encodeURIComponent(s);
   }
 
-  const col = { a: "139,92,246", b: "34,211,238", c: "244,114,182" };
-
   function applyTheme(name, persist) {
-    if (!THEMES[name]) name = "violet";
+    name = themeName(name);
     root.dataset.theme = name;
     if (persist) store.set("bio.theme", name);
-    col.a = rgbStr("--a-rgb"); col.b = rgbStr("--b-rgb"); col.c = rgbStr("--c-rgb");
     $$("#themeList button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.theme === name)));
-    net.colors();
-    fx.colors();
-    setFavicon();
-    if (avatarIsGenerated) $("#avatar").src = makeAvatar();
+    setFavicon(THEMES[name]);
   }
 
   function setupThemePicker() {
     const box = $(".themes"), toggle = $("#themeToggle"), list = $("#themeList");
-    for (const [name, [c1, c2]] of Object.entries(THEMES)) {
+    for (const [name, hex] of Object.entries(THEMES)) {
       list.append(el("button", {
         type: "button", role: "radio", "aria-checked": "false", "aria-label": name, title: name,
-        "data-theme": name, style: `--t1:${c1};--t2:${c2}`,
+        "data-theme": name, style: `--sw:${hex}`,
       }));
     }
     list.addEventListener("click", (e) => {
@@ -205,23 +192,26 @@
 
     $("#name").textContent = name;
     $("#handle").textContent = "@" + (P.handle || name);
-    $("#uid").textContent = "#" + String(P.uid ?? 1).padStart(3, "0");
+    const uid = String(P.uid ?? 1).padStart(3, "0");
+    $("#uid").textContent = uid;
+    $("#role").textContent = P.role || "Developer";
+    $("#badgeLabel").textContent = P.badgeLabel || "ALL ACCESS";
+    $("#stampText").textContent = P.stamp || "STAFF";
+    $("#bandYear").textContent = "★ " + new Date().getFullYear();
+    $("#strapText").textContent = Array(14).fill(name + " ★").join("  ");
+    $("#codeTxt").textContent = (P.handle || name).toUpperCase() + " · " + uid.padStart(6, "0");
+    $("#barcode").innerHTML = barcodeBars(P.handle || name);
     $("#verified").hidden = !P.verified;
     $("#footName").textContent = name;
     $("#year").textContent = new Date().getFullYear();
 
     // avatar
     const img = $("#avatar");
-    const useGenerated = () => { avatarIsGenerated = true; img.src = makeAvatar(); };
+    const useGenerated = () => { img.src = makeAvatar(); };
     if (P.avatar) {
       img.addEventListener("error", useGenerated, { once: true });
       img.src = P.avatar;
     } else useGenerated();
-
-    // sparkles around the name
-    const wrap = $(".name-wrap");
-    [["-14px", "8%", 1.1, 3.4, 0], ["46%", "-12px", 0.8, 4.2, 1.2], ["102%", "26%", 1, 3.8, 2.1], ["16%", "92%", 0.75, 4.6, 0.6], ["78%", "96%", 0.9, 3.6, 1.7]]
-      .forEach(([x, y, s, d, dl]) => wrap.append(el("i", { class: "spark", "aria-hidden": "true", style: `--x:${x};--y:${y};--s:${s};--d:${d}s;--dl:${dl}s` })));
 
     // badges
     const badges = $("#badges");
@@ -243,7 +233,6 @@
         html: ic ? `<svg class="brand" viewBox="0 0 24 24" aria-hidden="true"><path d="${ic.d}"/></svg>` : svg(s.icon === "mail" ? "mail" : "link"),
       });
       if (/^https?:/i.test(s.url || "")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
-      if (ic && luminance(ic.hex) > 0.28) a.style.setProperty("--brand", "#" + ic.hex);
       socials.append(el("li", {}, a));
     });
     socials.hidden = !socials.children.length;
@@ -265,7 +254,7 @@
       const tags = el("ul", { class: "p-tags" });
       (pr.tags || []).forEach((t) => tags.append(el("li", { text: t })));
       const meta = el("ul", { class: "p-meta", "aria-label": "GitHub" });
-      const a = el("a", { class: "link project", href: pr.url || "#" },
+      const a = el("a", { class: "project", href: pr.url || "#" },
         el("span", { class: "em", text: pr.emoji || "📁" }),
         el("span", {}, el("b", { text: pr.title || "" }), el("small", { text: pr.desc || "" }), tags.children.length ? tags : "", meta),
         el("span", { class: "arrow ico", html: svg("arrow") }));
@@ -368,15 +357,20 @@
   function setupTabs() {
     const bar = $("#tabs");
     const tabs = $$('[role="tab"]', bar).filter((t) => !t.hidden);
-    bar.style.setProperty("--tabs", tabs.length);
     const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+    let cur = 0;
+    const place = () => {
+      bar.style.setProperty("--ix", tabs[cur].offsetLeft + "px");
+      bar.style.setProperty("--iw", tabs[cur].offsetWidth + "px");
+    };
     function select(i, focus) {
+      cur = i;
       tabs.forEach((t, j) => {
         t.setAttribute("aria-selected", String(j === i));
         t.tabIndex = j === i ? 0 : -1;
         panels[j].hidden = j !== i;
       });
-      bar.style.setProperty("--tab", i);
+      place();
       if (focus) tabs[i].focus();
       if (panels[i].id === "panel-about") animateStats();
     }
@@ -390,6 +384,9 @@
         else if (e.key === "End") { e.preventDefault(); select(n - 1, true); }
       });
     });
+    place();
+    addEventListener("resize", place);
+    document.fonts && document.fonts.ready.then(place);
   }
 
   function setupClock() {
@@ -405,7 +402,7 @@
       const key = g("hour") + g("minute");
       if (key === prev) return;
       prev = key;
-      out.innerHTML = `${g("hour")}<i class="colon">:</i>${g("minute")} <span style="opacity:.55">${escXml(g("timeZoneName"))}</span>`;
+      out.innerHTML = `${g("hour")}<i class="colon">:</i>${g("minute")} <span class="tz">${escXml(g("timeZoneName"))}</span>`;
     };
     draw();
     setInterval(draw, 1000);
@@ -433,183 +430,102 @@
   }
 
   /* ---------------------------------------------------------
-     Shared pointer state
+     Badge: decorative barcode, name fitting, lanyard physics
      --------------------------------------------------------- */
-  const mouse = { x: innerWidth / 2, y: innerHeight / 2, active: false, moved: false, dirty: false };
-
-  /* ---------------------------------------------------------
-     Background: particle network
-     --------------------------------------------------------- */
-  const net = (() => {
-    const cv = $("#net"), ctx = cv.getContext("2d");
-    let w = 0, h = 0, pts = [], ca = [139, 92, 246], cb = [34, 211, 238];
-    const colors = () => { ca = rgbArr("--a-rgb"); cb = rgbArr("--b-rgb"); if (reduced) draw(0); };
-
-    function resize() {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      w = innerWidth; h = innerHeight;
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(clamp((w * h) / 15000, 34, 110));
-      pts = Array.from({ length: n }, () => ({ x: rand(0, w), y: rand(0, h), vx: rand(-0.3, 0.3), vy: rand(-0.3, 0.3), r: rand(0.7, 2), ph: rand(0, 6.28) }));
-      if (reduced) draw(0);
+  // fake (non-scannable) barcode made from the handle's characters
+  function barcodeBars(str) {
+    const widths = [2, 1, 1, 2, 1, 3];                       // start guard
+    for (const ch of Array.from(String(str).toUpperCase())) {
+      const c = ch.codePointAt(0);
+      for (let i = 0; i < 6; i++) widths.push(1 + ((c >> i) & 1) + (i % 3 === 0 ? 1 : 0));
     }
+    widths.push(3, 1, 1, 2, 1, 2);                           // stop guard
+    const total = widths.reduce((a, b) => a + b, 0);
+    let x = 0, out = "";
+    widths.forEach((w, i) => {
+      const wd = (w * 200) / total;
+      if (i % 2 === 0) out += `<rect x="${x.toFixed(2)}" y="0" width="${wd.toFixed(2)}" height="10"/>`;
+      x += wd;
+    });
+    return out;
+  }
 
-    function draw(dt) {
-      ctx.clearRect(0, 0, w, h);
-      const R = w < 640 ? 90 : 125, R2 = R * R;
-      for (const p of pts) {
-        p.x += p.vx * dt; p.y += p.vy * dt; p.ph += 0.02 * dt;
-        if (p.x < -10) p.x = w + 10; else if (p.x > w + 10) p.x = -10;
-        if (p.y < -10) p.y = h + 10; else if (p.y > h + 10) p.y = -10;
-        if (mouse.active) {
-          const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-          if (d < 150 && d > 0.1) { const f = (150 - d) * 0.012 * dt; p.x += (dx / d) * f; p.y += (dy / d) * f; }
-        }
-      }
-      ctx.lineWidth = 1;
-      for (let i = 0; i < pts.length; i++) {
-        const p = pts[i];
-        for (let j = i + 1; j < pts.length; j++) {
-          const q = pts[j], dx = p.x - q.x, dy = p.y - q.y, d2 = dx * dx + dy * dy;
-          if (d2 < R2) {
-            ctx.strokeStyle = `rgba(${ca[0]},${ca[1]},${ca[2]},${((1 - Math.sqrt(d2) / R) * 0.3).toFixed(3)})`;
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-          }
-        }
-        if (mouse.active) {
-          const dx = p.x - mouse.x, dy = p.y - mouse.y, d = Math.hypot(dx, dy);
-          if (d < 170) {
-            ctx.strokeStyle = `rgba(${cb[0]},${cb[1]},${cb[2]},${((1 - d / 170) * 0.5).toFixed(3)})`;
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
-          }
-        }
-      }
-      for (const p of pts) {
-        ctx.fillStyle = `rgba(${cb[0]},${cb[1]},${cb[2]},${(0.5 + Math.sin(p.ph) * 0.3).toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
-      }
-    }
-    return { resize, draw, colors };
-  })();
+  // long names: shrink until the printed name fits on the badge
+  function fitName() {
+    const text = $("#name"), box = text.closest(".name");
+    box.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(box).fontSize);
+    const room = () => box.clientWidth - ($("#verified").hidden ? 0 : 32);
+    while (text.offsetWidth > room() && size > 22) { size -= 2; box.style.fontSize = size + "px"; }
+  }
 
-  /* ---------------------------------------------------------
-     FX layer: click bursts + soft cursor trail
-     --------------------------------------------------------- */
-  const fx = (() => {
-    const cv = $("#fx"), ctx = cv.getContext("2d");
-    let w = 0, h = 0, pal = ["139,92,246", "34,211,238", "244,114,182", "255,255,255"];
-    const ps = [];
-    const colors = () => { pal = [rgbStr("--a-rgb"), rgbStr("--b-rgb"), rgbStr("--c-rgb"), "255,255,255"]; };
+  /* The badge hangs from the lanyard: one angle (degrees) with a damped spring.
+     Drag / flick rotates it, release springs back; reduced motion = no swing. */
+  const badge = (() => {
+    const hang = $("#hang"), pend = $("#pendulum"), swing = $("#swing"), card = $("#badge");
+    const MAX = 18, K = 38, C = 2.6;
+    let a = 0, w = 0, drag = null, running = false, last = 0;
 
-    function resize() {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      w = innerWidth; h = innerHeight;
-      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    function burst(x, y) {
-      if (reduced) return;
-      ps.push({ kind: "ring", x, y, life: 0, max: 30, c: pal[1] });
-      for (let i = 0; i < 18; i++) {
-        const a = rand(0, 6.2832), s = rand(1.5, 5.5);
-        ps.push({ kind: "dot", x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 1, g: 0.07, s: rand(1.6, 3.6), a: 1, life: 0, max: rand(34, 64), c: pick(pal) });
-      }
-    }
-    function trail(x, y) {
-      if (reduced) return;
-      ps.push({ kind: "dot", x: x + rand(-3, 3), y: y + rand(-3, 3), vx: rand(-0.25, 0.25), vy: rand(-0.1, 0.4), g: 0.01, s: rand(1.2, 2.6), a: 0.6, life: 0, max: rand(20, 34), c: pick(pal) });
-    }
-    function draw(dt) {
-      ctx.clearRect(0, 0, w, h);
-      if (!ps.length) return;
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = ps.length - 1; i >= 0; i--) {
-        const p = ps[i];
-        p.life += dt;
-        if (p.life >= p.max) { ps.splice(i, 1); continue; }
-        const k = p.life / p.max;
-        if (p.kind === "ring") {
-          ctx.strokeStyle = `rgba(${p.c},${((1 - k) * 0.7).toFixed(3)})`;
-          ctx.lineWidth = 2 * (1 - k) + 0.5;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 6 + k * 54, 0, 6.2832); ctx.stroke();
-          continue;
-        }
-        p.vx *= Math.pow(0.96, dt); p.vy = p.vy * Math.pow(0.96, dt) + p.g * dt;
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        const a = (1 - k) * p.a, r = p.s * (1 - k * 0.55);
-        ctx.fillStyle = `rgba(${p.c},${(a * 0.22).toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.6, 0, 6.2832); ctx.fill();
-        ctx.fillStyle = `rgba(${p.c},${a.toFixed(3)})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
-      }
-      ctx.globalCompositeOperation = "source-over";
-    }
-    return { resize, draw, burst, trail, colors };
-  })();
-
-  /* ---------------------------------------------------------
-     Custom cursor + 3D tilt + glare
-     --------------------------------------------------------- */
-  const cursor = (() => {
-    if (!fine) return null;
-    const c = $("#cursor"), dot = $(".dot", c), ring = $(".ring", c);
-    let rx = -100, ry = -100;
-    const hoverSel = "a,button,input,label,[role=tab],.badges li";
-    addEventListener("pointermove", (e) => {
-      if (e.pointerType === "touch") return;
-      c.classList.add("on");
-      c.classList.toggle("hover", !!(e.target.closest && e.target.closest(hoverSel)));
-    }, { passive: true });
-    root.addEventListener("mouseleave", () => c.classList.remove("on"));
-    addEventListener("pointerdown", () => c.classList.add("down"));
-    addEventListener("pointerup", () => c.classList.remove("down"));
-    root.classList.add("has-cursor");
-    return {
-      frame() {
-        rx = lerp(rx, mouse.x, reduced ? 1 : 0.2); ry = lerp(ry, mouse.y, reduced ? 1 : 0.2);
-        dot.style.transform = `translate3d(${mouse.x}px,${mouse.y}px,0)`;
-        ring.style.transform = `translate3d(${rx.toFixed(1)}px,${ry.toFixed(1)}px,0)`;
-      },
+    const apply = () => {
+      pend.style.transform = `rotate(${(a * 0.3).toFixed(3)}deg)`;
+      swing.style.transform = `rotate(${(a * 0.7).toFixed(3)}deg)`;
+      hang.dataset.angle = a.toFixed(2);
     };
-  })();
-
-  const tilt = (() => {
-    const t = $("#tilt"), card = $("#card");
-    let rx = 0, ry = 0, last = { x: 0, y: 0 };
-    return {
-      frame() {
-        if (!fine || reduced || !mouse.moved) return;
-        const tx = (mouse.y / innerHeight - 0.5) * -8, ty = (mouse.x / innerWidth - 0.5) * 11;
-        rx = lerp(rx, tx, 0.07); ry = lerp(ry, ty, 0.07);
-        if (Math.abs(rx - last.x) > 0.001 || Math.abs(ry - last.y) > 0.001) {
-          last = { x: rx, y: ry };
-          t.style.transform = `perspective(1200px) rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
-        }
-        if (mouse.dirty) {
-          mouse.dirty = false;
-          const r = card.getBoundingClientRect();
-          const inside = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
-          card.style.setProperty("--g", inside ? 1 : 0);
-          card.style.setProperty("--mx", ((mouse.x - r.left) / r.width * 100).toFixed(1) + "%");
-          card.style.setProperty("--my", ((mouse.y - r.top) / r.height * 100).toFixed(1) + "%");
-        }
-      },
-    };
-  })();
-
-  let trailDist = 0, tx0 = 0, ty0 = 0;
-  addEventListener("pointermove", (e) => {
-    mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; mouse.moved = true; mouse.dirty = true;
-    if (fine && e.pointerType !== "touch") {
-      trailDist += Math.hypot(e.clientX - tx0, e.clientY - ty0);
-      tx0 = e.clientX; ty0 = e.clientY;
-      if (trailDist > 26) { trailDist = 0; fx.trail(e.clientX, e.clientY); }
+    function frame(now) {
+      const dt = Math.min((now - last) / 1000, 0.033); last = now;
+      if (!drag) {
+        w += (-K * a - C * w) * dt;
+        a += w * dt;
+        if (Math.abs(a) > MAX) { a = Math.sign(a) * MAX; w *= -0.3; }
+        if (Math.abs(a) < 0.02 && Math.abs(w) < 0.25) { a = 0; w = 0; apply(); running = false; return; }
+      }
+      apply();
+      requestAnimationFrame(frame);
     }
-  }, { passive: true });
-  root.addEventListener("mouseleave", () => { mouse.active = false; $("#card").style.setProperty("--g", 0); });
-  addEventListener("pointerdown", (e) => fx.burst(e.clientX, e.clientY));
-  addEventListener("touchend", () => { mouse.active = false; }, { passive: true });
+    function wake() {
+      if (running) return;
+      running = true; last = performance.now();
+      requestAnimationFrame(frame);
+    }
+    const kick = (v) => { w = clamp(w + v, -420, 420); wake(); };
+
+    if (reduced) return { kick() {} };
+
+    // angle of the pointer around the lanyard anchor (positive = clockwise on screen)
+    const angleAt = (e) => {
+      const r = hang.getBoundingClientRect();
+      return (-Math.atan2(e.clientX - (r.left + r.width / 2), e.clientY - r.top) * 180) / Math.PI;
+    };
+    card.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || (e.target.closest && e.target.closest("a, button, input, select, textarea, [role=tab]"))) return;
+      drag = { id: e.pointerId, a0: a, p0: angleAt(e), x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), prev: a };
+      try { card.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      w = 0; wake();
+    });
+    card.addEventListener("pointermove", (e) => {
+      if (drag && e.pointerId === drag.id) {
+        drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+        const now = performance.now(), dt = Math.max((now - drag.t) / 1000, 0.001);
+        a = clamp(drag.a0 + angleAt(e) - drag.p0, -MAX, MAX);
+        w = w * 0.5 + ((a - drag.prev) / dt) * 0.5;
+        drag.prev = a; drag.t = now;
+      } else if (!drag && fine && e.pointerType !== "touch") {
+        kick(clamp(e.movementX || 0, -30, 30) * 1.1);          // brush past it and it sways
+      }
+    });
+    const release = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const tap = drag.moved < 5;
+      const r = card.getBoundingClientRect();
+      drag = null;
+      w = tap ? (e.clientX > r.left + r.width / 2 ? 160 : -160) : clamp(w, -420, 420);
+      wake();
+    };
+    card.addEventListener("pointerup", release);
+    card.addEventListener("pointercancel", release);
+    card.addEventListener("lostpointercapture", release);
+    return { kick };
+  })();
 
   /* ---------------------------------------------------------
      Audio: procedural lo-fi (no files) or your own track
@@ -853,13 +769,14 @@
   const player = (() => {
     const M = P.music || {};
     const box = $("#player"), btn = $("#playBtn"), vol = $("#vol"), volIcon = $("#volIcon");
-    const viz = $("#viz"), vctx = viz.getContext("2d");
+    const vu = $("#vu"), vctx = vu.getContext("2d");
     const engine = M.src ? new FileTrack(M.src, M.volume) : new Synth(M);
-    let lastVol = M.volume ?? 0.35, vw = 56, vh = 26, bins = null;
+    let lastVol = M.volume ?? 0.35, bins = null, needle = 0, needleV = 0;
+    const vw = 60, vh = 34;
 
-    function sizeViz() {
+    function sizeVU() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
-      viz.width = vw * dpr; viz.height = vh * dpr;
+      vu.width = vw * dpr; vu.height = vh * dpr;
       vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     function paint() {
@@ -877,6 +794,7 @@
       vol.value = v;
       vol.style.setProperty("--v", v * 100 + "%");
       volIcon.innerHTML = svg(v === 0 ? "mute" : "volume");
+      volIcon.setAttribute("aria-label", v === 0 ? "Unmute" : "Mute");
       engine.setVolume(v);
     }
     btn.addEventListener("click", toggle);
@@ -884,33 +802,43 @@
     volIcon.addEventListener("click", () => setVol(+vol.value > 0 ? 0 : lastVol || 0.35));
     setVol(M.volume ?? 0.35);
     paint();
-    sizeViz();
+    sizeVU();
 
-    function drawViz(now) {
-      vctx.clearRect(0, 0, vw, vh);
-      const N = 8, gap = 3, bw = (vw - gap * (N - 1)) / N;
-      const map = [1, 2, 3, 4, 6, 8, 11, 15];
-      let live = false;
+    function drawVU(now) {
+      // target needle position 0..1 — analyser energy, idle wobble when paused / no analyser
+      let k;
       if (engine.playing && engine.analyser) {
         bins = bins || new Uint8Array(engine.analyser.frequencyBinCount);
         engine.analyser.getByteFrequencyData(bins);
-        live = true;
+        let sum = 0;
+        for (let i = 1; i < 14; i++) sum += bins[i];
+        k = clamp(Math.pow(sum / 13 / 255, 0.9) * 2.1, 0, 1);
+      } else if (engine.playing) k = 0.42 + 0.22 * Math.sin(now / 260) * Math.sin(now / 910);
+      else k = reduced ? 0.04 : 0.05 + 0.025 * Math.sin(now / 1300);
+      needleV = (needleV + (k - needle) * 0.12) * 0.78;       // spring with a little overshoot
+      needle = clamp(needle + needleV, -0.04, 1.06);
+
+      const ink = "#1c1a17", red = "#c8211b", px = vw / 2, py = vh + 1, R = 27;
+      vctx.clearRect(0, 0, vw, vh);
+      vctx.fillStyle = "#e8dfc9";
+      vctx.fillRect(0, 0, vw, vh);
+      vctx.lineCap = "round";
+      for (let i = 0; i <= 8; i++) {
+        const t = -0.95 + (i / 8) * 1.9, hot = i >= 6;
+        vctx.strokeStyle = hot ? red : ink; vctx.lineWidth = i % 2 ? 1 : 1.6;
+        vctx.beginPath();
+        vctx.moveTo(px + Math.sin(t) * (R - (i % 2 ? 3 : 5)), py - Math.cos(t) * (R - (i % 2 ? 3 : 5)));
+        vctx.lineTo(px + Math.sin(t) * R, py - Math.cos(t) * R);
+        vctx.stroke();
       }
-      const grad = vctx.createLinearGradient(0, vh, 0, 0);
-      grad.addColorStop(0, `rgb(${col.a})`); grad.addColorStop(1, `rgb(${col.b})`);
-      vctx.fillStyle = grad;
-      for (let i = 0; i < N; i++) {
-        let k;
-        if (live) k = clamp(Math.pow(bins[map[i]] / 255, 1.25) * 1.5, 0, 1);
-        else if (engine.playing) k = 0.25 + 0.55 * Math.abs(Math.sin(now / 210 + i * 1.3));
-        else k = 0.08 + 0.04 * Math.sin(now / 700 + i);
-        const hh = Math.max(3, k * vh);
-        const x = i * (bw + gap), y = vh - hh, r = Math.min(bw / 2, 2);
-        vctx.beginPath(); vctx.roundRect ? vctx.roundRect(x, y, bw, hh, r) : vctx.rect(x, y, bw, hh); vctx.fill();
-      }
+      const ang = lerp(-0.95, 0.95, needle);
+      vctx.strokeStyle = ink; vctx.lineWidth = 1.4;
+      vctx.beginPath(); vctx.moveTo(px, py); vctx.lineTo(px + Math.sin(ang) * (R - 2), py - Math.cos(ang) * (R - 2)); vctx.stroke();
+      vctx.fillStyle = ink; vctx.beginPath(); vctx.arc(px, py, 4, 0, 6.2832); vctx.fill();
+      vctx.font = "700 7px 'JetBrains Mono', monospace"; vctx.fillStyle = ink; vctx.fillText("VU", 4, 9);
     }
     const toggleMute = () => volIcon.click();
-    return { toggle, toggleMute, drawViz, sizeViz, engine };
+    return { toggle, toggleMute, drawVU, sizeVU, engine };
   })();
 
   /* ---------------------------------------------------------
@@ -1013,7 +941,7 @@
         el("div", { class: "pr-head" },
           el("div", { class: "pr-av" }, el("img", { src: avatarUrl(u), alt: "" }), el("span", { class: "status", "data-state": status })),
           el("div", { class: "pr-who" }, el("b", { text: u.global_name || u.display_name || u.username || "Discord" }), el("span", { text: statusText })),
-          el("span", { class: "pr-logo", html: `<svg viewBox="0 0 24 24" aria-label="Discord" style="width:100%;height:100%;fill:currentColor;color:#5865f2"><path d="${(BRANDS.discord || {}).d || ""}"/></svg>` })));
+          el("span", { class: "pr-logo", html: `<svg viewBox="0 0 24 24" aria-label="Discord" style="width:100%;height:100%;fill:currentColor"><path d="${(BRANDS.discord || {}).d || ""}"/></svg>` })));
 
       if (d.listening_to_spotify && d.spotify) {
         const sp = d.spotify;
@@ -1099,6 +1027,7 @@
     splash.classList.add("gone");
     document.body.classList.add("entered");
     const playPromise = (P.music && P.music.autoplay === false) ? null : player.toggle(); // inside the click = allowed by autoplay policy
+    setTimeout(() => badge.kick(110), 650);                    // the pass drops in and swings
     setTimeout(startBio, 1100);
     setTimeout(showViews, 700);
     presence && presence.start();
@@ -1121,25 +1050,22 @@
     setupTitleAnimation();
 
     const saved = store.get("bio.theme");
-    applyTheme(saved && THEMES[saved] ? saved : (THEMES[P.theme] ? P.theme : "violet"));
+    applyTheme(saved ? themeName(saved) : themeName(P.theme));
 
-    const resize = () => { net.resize(); fx.resize(); player.sizeViz(); };
-    resize();
-    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
+    fitName();
+    document.fonts && document.fonts.ready.then(fitName);
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitName(); player.sizeVU(); }, 120); });
 
-    let last = performance.now();
     (function loop(now) {
-      const dt = Math.min((now - last) / 16.667, 3); last = now;
-      if (!reduced) { net.draw(dt); fx.draw(dt); tilt.frame(); }
-      cursor && cursor.frame();
-      player.drawViz(now);
+      player.drawVU(now);
       requestAnimationFrame(loop);
-    })(last);
+    })(performance.now());
 
     // splash
     const word = $("#splashTyped");
-    if (reduced) word.textContent = "click to enter...";
-    else setTimeout(() => typeOnce(word, "click to enter...", 85), 350);
+    const line = "tap to pick up your pass";
+    if (reduced) word.textContent = line;
+    else setTimeout(() => typeOnce(word, line, 70), 350);
     splash.addEventListener("click", enter);
     splash.focus({ preventScroll: true });
 

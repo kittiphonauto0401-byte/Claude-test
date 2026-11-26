@@ -1,7 +1,9 @@
 # Bio Link Page
 
-หน้าโปรไฟล์ส่วนตัวสไตล์ gun.lol — HTML / CSS / JavaScript ล้วน ไม่ต้อง build และไม่ต้องติดตั้งอะไร
-มีหน้า "click to enter", เพลงพื้นหลัง, ธีมสี 5 แบบ, แท็บ Links / Projects / About, การ์ดสถานะ Discord และสถิติ GitHub
+หน้าโปรไฟล์ส่วนตัว HTML / CSS / JavaScript ล้วน ไม่ต้อง build และไม่ต้องติดตั้งอะไร
+ดีไซน์คือ "บัตร backstage ห้อยสายคล้อง" ที่แกว่งได้ (ลาก / ปัด / แตะ) บนโต๊ะสีเข้ม
+มีหน้า "tap to pick up your pass", เพลงเล่นบนเครื่องเล่นเทปคาสเซ็ต, สีหมึก 5 แบบ, แท็บ Links / Projects / About,
+โน้ตสถานะ Discord และสถิติ GitHub  (แนวทางดีไซน์อยู่ใน `DESIGN.md`)
 
 ## แก้ข้อมูลของตัวเอง
 
@@ -9,19 +11,20 @@
 
 | ช่อง | ใช้ทำอะไร |
 | --- | --- |
-| `name`, `handle`, `uid`, `verified`, `avatar` | ชื่อ, @handle, เลข ID, ติ๊กถูก, รูปโปรไฟล์ (ว่าง = สร้างให้อัตโนมัติ) |
+| `name`, `handle`, `uid`, `verified`, `avatar` | ชื่อ, @handle, เลข ID NO. บนบัตร, ติ๊กถูก, รูปโปรไฟล์ (ว่าง = สร้างให้อัตโนมัติ; รูปจริงจะถูกทำเป็นภาพสองสีตามสีหมึกอัตโนมัติ) |
+| `role`, `badgeLabel`, `stamp` | ตำแหน่งใต้ชื่อ, ข้อความบนแถบสีของบัตร (ค่าเริ่มต้น `ALL ACCESS`), ข้อความบนตราประทับ (ค่าเริ่มต้น `STAFF`) |
 | `bio` | ข้อความพิมพ์ดีดใต้ชื่อ |
 | `location`, `timezone`, `pronouns` | ที่อยู่, เขตเวลา (นาฬิกาสด), สรรพนาม |
-| `badges` | แบดจ์อีโมจิพร้อมคำอธิบาย |
+| `badges` | สติกเกอร์อีโมจิที่แปะขอบล่างบัตร พร้อมคำอธิบายตอนชี้ |
 | `socials` | ไอคอนโซเชียล |
-| `links` | ปุ่มลิงก์กว้างในแท็บ Links |
-| `projects` | การ์ดโปรเจกต์ในแท็บ Projects (ใส่ `repo: "เจ้าของ/ชื่อ"` เพื่อดึงดาว ★ และภาษาจาก GitHub; ว่าง = ซ่อนแท็บ) |
+| `links` | ลิงก์แบบตั๋ว (ticket stub) ในแท็บ Links |
+| `projects` | การ์ดโปรเจกต์แบบ index card ในแท็บ Projects (ใส่ `repo: "เจ้าของ/ชื่อ"` เพื่อดึงดาว ★ และภาษาจาก GitHub; ว่าง = ซ่อนแท็บ) |
 | `github` | username GitHub สำหรับแสดงจำนวน repo / followers / ปีที่สมัครในแท็บ About (ว่าง = ซ่อน) |
 | `about` | ข้อความแนะนำตัว, สถิติ, skills, fun facts |
 | `discord` | Discord User ID สำหรับการ์ดสถานะสด |
-| `music` | ชื่อเพลง, ไฟล์เพลง, ระดับเสียง, autoplay |
-| `background` | รูป / วิดีโอพื้นหลัง |
-| `theme` | `violet` / `ocean` / `rose` / `emerald` / `sunset` |
+| `music` | ชื่อเพลง (เขียนบน J-card ของเทป), ไฟล์เพลง, ระดับเสียง, autoplay |
+| `background` | รูป / วิดีโอพื้นหลัง (ว่าง = พื้นโต๊ะสีเข้ม) |
+| `theme` | สีหมึก / สีสายคล้อง: `orange` / `lime` / `cobalt` / `red` / `pink` (ชื่อเก่า violet, ocean, rose, emerald, sunset ยังใช้ได้ — แปลงให้อัตโนมัติ) |
 
 ข้อมูลจาก GitHub API จะถูกแคชในเบราว์เซอร์ 10 นาที ถ้าดึงไม่ได้ (เช่น โดนจำกัดโควตา) ส่วนนั้นจะถูกซ่อนเงียบๆ
 
@@ -34,7 +37,8 @@ python3 -m http.server 8000
 ```
 
 - เติม `#enter` ท้าย URL (เช่น `index.html#enter`) เพื่อข้ามหน้า splash
-- เติม `?demo` ท้าย URL เพื่อดูการ์ด Discord แบบตัวอย่าง
+- เติม `?demo` ท้าย URL เพื่อดูโน้ตสถานะ Discord แบบตัวอย่าง
+- ลาก / ปัด / แตะที่บัตรเพื่อให้แกว่ง (ปิดเมื่อระบบตั้งค่า reduced motion)
 
 ## คีย์ลัด
 
@@ -63,5 +67,5 @@ python3 -m http.server 8000
 
 ## ลิขสิทธิ์ของส่วนประกอบ
 
-- ฟอนต์ Outfit, Noto Sans Thai, JetBrains Mono อยู่ภายใต้ SIL Open Font License (ดู `fonts/OFL-*.txt`)
+- ฟอนต์ IBM Plex Sans Thai, Archivo, JetBrains Mono อยู่ภายใต้ SIL Open Font License (ดู `fonts/OFL-*.txt`); Permanent Marker อยู่ภายใต้ Apache License 2.0 (ดู `fonts/LICENSE-PermanentMarker-Apache2.txt`)
 - ไอคอนแบรนด์มาจาก [Simple Icons](https://simpleicons.org) (CC0)
