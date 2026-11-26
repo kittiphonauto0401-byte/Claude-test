@@ -281,7 +281,7 @@ body.entered .hang { animation: drop .8s cubic-bezier(.3, 1.5, .5, 1) both; }
 .qr-box.fail .qr { display: none; }
 .qr-box.fail .qr-cap { margin: 0; font-size: .8rem; white-space: normal; overflow-wrap: anywhere; color: var(--ink); }
 .fine { flex: 1 1 104px; min-width: 0; padding: 0; margin: 0; list-style: none; counter-reset: fn; font-size: var(--fs-min); line-height: 1.5; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
-.fine li { counter-increment: fn; display: grid; grid-template-columns: 2.2em 1fr; padding: 5px 0; border-bottom: 1px dashed var(--line); }
+.fine li { counter-increment: fn; display: grid; grid-template-columns: 2.2em minmax(0, 1fr); overflow-wrap: anywhere; padding: 5px 0; border-bottom: 1px dashed var(--line); }
 .fine li::before { content: counter(fn, decimal-leading-zero); color: var(--ink); font-weight: 700; }
 .fine li:last-child { border-bottom: 0; }
 .save-btn {
@@ -884,7 +884,7 @@ html[lang="th"] .ret-lbl { font-size: .74rem; }
 @media (max-width: 759px) and (max-height: 600px) { .qr-box { --qr: 88px; } .badge.back { --rest: 226px; --qmin: 80px; --sig-h: 34px; } }
 @supports (height: 1cqh) and (width: 1cqw) {
   .badge.back { container-type: size; }
-  .qr-box { --qr: clamp(var(--qmin), min(100cqh - var(--rest), 100cqw - 14px - 104px), var(--qmax)); }
+  .qr-box { --qr: clamp(var(--qmin), min(100cqh - var(--rest), 100cqw - 14px - 124px), var(--qmax)); }
 }
 
 /* ----- ?og : fixed 1200x630 share-image layout (badge + name only) ----- */
