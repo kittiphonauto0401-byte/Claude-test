@@ -136,5 +136,11 @@ python3 -m http.server 8000
 ## ลิขสิทธิ์ของส่วนประกอบ
 
 - ฟอนต์ IBM Plex Sans Thai, Archivo, JetBrains Mono อยู่ภายใต้ SIL Open Font License (ดู `fonts/OFL-*.txt`); Permanent Marker อยู่ภายใต้ Apache License 2.0 (ดู `fonts/LICENSE-PermanentMarker-Apache2.txt`)
+- ไฟล์ฟอนต์ใน `fonts/` ของ Archivo, JetBrains Mono และ Permanent Marker ถูกตัด (subset) / ลดแกน (instance) จากต้นฉบับของ [Fontsource](https://fontsource.org) เพื่อให้โหลดเร็วขึ้น โดยหน้าตาที่แสดงเหมือนเดิม (ไม่เปลี่ยนชื่อฟอนต์; Archivo และ JetBrains Mono ไม่มี Reserved Font Name จึงทำได้ตามสัญญาอนุญาต OFL-1.1):
+  - Archivo: คงแกน `wght` 600–900 และ `wdth` 78–112% (ช่วงที่หน้านี้ใช้จริง) ตัวอักษรเฉพาะ Basic Latin + Latin-1 + เครื่องหมายวรรคตอน/สัญลักษณ์ทั่วไป (เช่น – — ‘ ’ “ ” • … € ™ ↑ ↓ −) และฟีเจอร์ OpenType ทั้งหมดที่มีในไฟล์
+  - JetBrains Mono: คงแกน `wght` 400–700 ตัวอักษรชุดเดียวกับ Archivo และฟีเจอร์ครบ (รวม `calt`)
+  - Permanent Marker: เหลือ Basic Latin + เครื่องหมายวรรคตอนที่ใช้ (· – — ‘ ’ “ ” • …) ตัวอักษรมีสำเนียง (é ฯลฯ) จะใช้ฟอนต์สำรองแทน
+  - ถ้าแก้ `config.js` ให้ใช้น้ำหนักหรือความกว้างนอกช่วงนี้ หรืออักขระนอกชุดนี้ ให้นำไฟล์ต้นฉบับจาก Fontsource มาแทนแล้วปรับ `@font-face` ใน `style.css`
+  - ฟอนต์ IBM Plex Sans Thai ไม่ได้แก้ไข
 - ไอคอนแบรนด์มาจาก [Simple Icons](https://simpleicons.org) (CC0)
 - `vendor/qrcode-generator.js` — [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4 โดย Kazuhiko Arase, MIT (ดู `vendor/LICENSE-qrcode-generator.txt`); "QR Code" เป็นเครื่องหมายการค้าจดทะเบียนของ DENSO WAVE

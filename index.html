@@ -25,7 +25,8 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='12' y='3' width='40' height='58' rx='5' fill='%23efe9dc'/%3E%3Crect x='25' y='8' width='14' height='4' rx='2' fill='%23161513'/%3E%3Crect x='12' y='17' width='40' height='11' fill='%23ff5a1f'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <noscript><style>.reveal{opacity:1!important;transform:none!important}.splash-wrap,.player{display:none!important}</style></noscript>
+  <script>if (location.hash === "#enter") document.documentElement.classList.add("go");</script>   <!-- #enter ข้าม splash: ให้บัตรโผล่ทันที (ดู style.css .stage) -->
+  <noscript><style>.stage{visibility:visible!important}.reveal{opacity:1!important;transform:none!important}.splash-wrap,.player{display:none!important}</style></noscript>
 </head>
 <body>
 
