@@ -1516,7 +1516,12 @@
     }
     mini.addEventListener("click", () => setCollapsed(false, true));
     collapseBtn.addEventListener("click", () => setCollapsed(true, true));
-    const onCompact = (e) => setCollapsed(e.matches, box.contains(document.activeElement));   // โฟกัสอยู่ในเครื่องเล่น → ย้ายไปปุ่มที่ยังมองเห็น (ไม่หลุดไป body ตอนปุ่มเดิมถูกซ่อน)
+    /* เบราว์เซอร์อาจคำนวณสไตล์ใหม่ (ปุ่มที่โฟกัสถูกซ่อน → โฟกัสหลุดไป body) ก่อนที่ event change ของ matchMedia จะทำงาน:
+       จึงจำไว้ว่าโฟกัสในเครื่องเล่นหลุดเพราะถูกซ่อน (ไม่ใช่ผู้ใช้กดที่อื่น) แล้วใช้ตอน onCompact */
+    let focusHidden = false;
+    document.addEventListener("focusin", () => { focusHidden = false; });
+    box.addEventListener("focusout", (e) => { focusHidden = !e.relatedTarget && !e.target.getClientRects().length; });
+    const onCompact = (e) => { const had = focusHidden || box.contains(document.activeElement); focusHidden = false; setCollapsed(e.matches, had); };   // โฟกัสอยู่ในเครื่องเล่น → ย้ายไปปุ่มที่ยังมองเห็น (ไม่หลุดไป body ตอนปุ่มเดิมถูกซ่อน)
     if (mqCompact.addEventListener) mqCompact.addEventListener("change", onCompact); else mqCompact.addListener(onCompact);
     setCollapsed(mqCompact.matches);
 
