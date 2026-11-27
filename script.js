@@ -106,6 +106,12 @@
      loop = setInterval ที่หยุด/เริ่มใหม่ (onShow = เรียกทันทีตอนกลับมา), later = setTimeout ที่ค้างไว้จนกว่าแท็บจะมองเห็น */
   const loops = [], waiting = [];
   const later = (fn, ms) => setTimeout(() => (document.hidden ? waiting.push(fn) : fn()), ms);
+  /* งานที่ไม่จำเป็นต่อเฟรมแรก: ทำตอนว่าง (idle) และคืนเธรดหลักระหว่างก้อน เพื่อไม่ให้ตอนเริ่มเป็น long task ก้อนเดียว */
+  const idle = (fn, timeout = 2000) => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(fn, { timeout }) : setTimeout(fn, 200));
+  const nextTask = () => (window.scheduler && typeof window.scheduler.yield === "function" ? window.scheduler.yield() : new Promise((r) => setTimeout(r)));
+  /* อ่านเลย์เอาต์ (วัดขนาด/โฟกัส) ทั้งหมดรวมเป็นคิวเดียวที่รันใน rAF ก่อนวาดเฟรมแรก: เลย์เอาต์คำนวณครั้งเดียว ไม่ถูกบังคับซ้ำกลางสคริปต์ */
+  const frameQ = [];
+  const beforePaint = (fn) => { frameQ.push(fn); if (frameQ.length === 1) requestAnimationFrame(() => frameQ.splice(0).forEach((f) => f())); };
   function loop(fn, ms, onShow) {
     const L = { id: 0, show: onShow, on() { if (!L.id) L.id = setInterval(fn, ms); }, off() { clearInterval(L.id); L.id = 0; } };
     loops.push(L);
@@ -149,16 +155,21 @@
   // Intl.Segmenter: Safari 14.1+, Firefox 125+ — ตัวเก่าใช้ regex แทน (ตัวอักษร + เครื่องหมายผสม เช่น สระ/วรรณยุกต์ไทย, ZWJ ของ emoji)
   let graphemeRe = null;
   try { graphemeRe = new RegExp("(?:\\P{M}\\p{M}*|\\p{M}+)(?:\\u200d\\P{M}\\p{M}*)*", "gu"); } catch { /* ไม่รองรับ \p{} → Array.from */ }
+  let segmenter = null;                                  // สร้างครั้งเดียว (การสร้างโหลดข้อมูล ICU — แพงกว่าการแบ่งข้อความมาก)
+  // ตัวอักษรแรกของชื่อ (ใช้ทำรูปสำรอง/ไอคอนแท็บ): ตัวละตินตามด้วยอักขระ < U+0300 ไม่มีทางรวมกลุ่มกับตัวถัดไป → ไม่ต้องโหลด Segmenter ตอนเปิดหน้า
+  const firstGrapheme = (s) => { s = String(s); return /^[A-Za-z0-9](?![^\u0000-\u02ff])/.test(s) ? s[0] : graphemes(s)[0]; };
   const graphemes = (s) => {
     s = String(s);
     if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
-      try { return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(s), (x) => x.segment); } catch { /* fall through */ }
+      try { segmenter = segmenter || new Intl.Segmenter(undefined, { granularity: "grapheme" }); return Array.from(segmenter.segment(s), (x) => x.segment); } catch { /* fall through */ }
     }
     return (graphemeRe && s.match(graphemeRe)) || Array.from(s);
   };
 
   function countUp(node, to, ms = 1200, suffix = "") {
-    const fmt = (v) => Math.round(v).toLocaleString() + suffix;
+    let nf = null;                                        // Intl.NumberFormat เดียวใช้ทุกเฟรม (toLocaleString() สร้างใหม่ทุกครั้ง)
+    try { nf = new Intl.NumberFormat(); } catch { /* ใช้ toLocaleString แทน */ }
+    const fmt = (v) => (nf ? nf.format(Math.round(v)) : Math.round(v).toLocaleString()) + suffix;
     if (reduced) { node.textContent = fmt(to); return; }
     const t0 = performance.now();
     const f = (now) => {
@@ -258,7 +269,7 @@
 
   // generated fallback photo: a silhouette + letter on paper (the CSS duotone inks it)
   function makeAvatar() {
-    const letter = escXml(graphemes(ownerName())[0].toUpperCase());
+    const letter = escXml(firstGrapheme(ownerName()).toUpperCase());
     const s =
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 170'>` +
       `<rect width='140' height='170' fill='#f1ece0'/><rect y='128' width='140' height='42' fill='#6b665b'/>` +
@@ -269,7 +280,7 @@
 
   // favicon = tiny badge in the current ink colour
   function setFavicon(hex) {
-    const letter = escXml(graphemes(ownerName())[0].toUpperCase());
+    const letter = escXml(firstGrapheme(ownerName()).toUpperCase());
     const s =
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>` +
       `<rect x='12' y='3' width='40' height='58' rx='5' fill='#efe9dc'/><rect x='25' y='8' width='14' height='4' rx='2' fill='#161513'/>` +
@@ -280,7 +291,7 @@
     link.href = "data:image/svg+xml," + encodeURIComponent(s);
   }
 
-  function applyTheme(name, persist) {
+  function applyTheme(name, persist, soon) {
     name = themeName(name);
     root.dataset.theme = name;
     if (persist) store.set("bio.theme", name);
@@ -289,7 +300,8 @@
       b.setAttribute("aria-checked", String(on));
       b.tabIndex = on ? 0 : -1;                           // roving tabindex: Tab เข้า/ออกกลุ่มครั้งเดียว ลูกศรเลื่อนเลือก
     });
-    setFavicon(THEMES[name]);
+    if (soon) idle(() => setFavicon(THEMES[root.dataset.theme] || THEMES[name]));   // ตอนเปิดหน้า: ไอคอนแท็บไม่ต้องรอเฟรมแรก (ใช้ธีมปัจจุบัน ณ ตอนนั้น เผื่อผู้ใช้เปลี่ยนก่อน)
+    else setFavicon(THEMES[name]);
   }
 
   // ชื่อสีของสวอตช์ตามภาษา (aria-label + title)
@@ -613,14 +625,16 @@
       bar.style.setProperty("--ix", tabs[cur].offsetLeft + "px");
       bar.style.setProperty("--iw", tabs[cur].offsetWidth + "px");
     };
-    function select(i, focus) {
+    let placeQ = false;
+    const placeSoon = () => { if (!placeQ) { placeQ = true; beforePaint(() => { placeQ = false; place(); }); } };   // ฟอนต์ทยอยโหลด → วัดครั้งเดียวต่อเฟรม
+    function select(i, focus, batched) {
       cur = i;
       tabs.forEach((t, j) => {
         t.setAttribute("aria-selected", String(j === i));
         t.tabIndex = j === i ? 0 : -1;
         panels[j].hidden = j !== i;
       });
-      place();
+      if (batched) placeSoon(); else place();            // ครั้งแรกตอนเปิดหน้า: วัดในคิวก่อนวาดเฟรมแรก (ไม่ใช่กลางสคริปต์)
       if (focus) tabs[i].focus();
       if (panels[i].id === "panel-about") animateStats();
     }
@@ -634,9 +648,9 @@
         else if (e.key === "End") { e.preventDefault(); select(n - 1, true); }
       });
     });
-    select(0);
+    select(0, false, true);
     addEventListener("resize", place);
-    document.fonts && document.fonts.ready.then(place);
+    document.fonts && document.fonts.ready.then(placeSoon);
     return { current: () => panels[cur], place };
   }
 
@@ -841,7 +855,11 @@
   }
   function ensureQr() {
     if (qrDone || OG) return;
-    loadQrLib().then((ok) => { if (qrDone) return; if (ok) { buildQr(); } else $(".qr-box").classList.add("fail"); });
+    loadQrLib().then(async (ok) => {
+      if (qrDone) return;
+      if (ok) { await nextTask(); if (!qrDone) buildQr(); }      // คืนเธรดหนึ่งครั้งระหว่างรันไลบรารีกับสร้าง QR — ไม่รวมเป็น long task ก้อนเดียว
+      else $(".qr-box").classList.add("fail");
+    });
   }
   function prefetchQr() {
     if (qrDone || OG) return;
@@ -1047,10 +1065,23 @@
       bellP: 0.12, bassAlt: 0.7, beat: 1.1, snare: true, arp: 1, trim: 1 },
   ];
 
+  const SYNTH_STAGES = 5;                                // ไม่ใช้ static class field: Safari 14.0 แยกวิเคราะห์ไม่ได้ ทั้งสคริปต์จะพัง
   class Synth {
-    constructor(o) { this.level = o.volume ?? 0.35; this.beat = o.beat !== false; this.playing = false; this.ctx = null; this.analyser = null; this.ti = 0; this.T = TRACKS[0]; }
+    constructor(o) { this.level = o.volume ?? 0.35; this.beat = o.beat !== false; this.playing = false; this.ctx = null; this.analyser = null; this.ti = 0; this.T = TRACKS[0]; this.stage = 0; }
 
-    init() {
+    /* สร้างเอนจินเป็นขั้นๆ (STAGES): กดเล่น = init() ทำครบทุกขั้นทันทีในจังหวะเดียว (ต้องอยู่ใน gesture); เปิดหน้าแบบข้ามแตะ (#enter)
+       = warm() ทำทีละขั้นคั่นด้วยการคืนเธรด จึงไม่เป็น long task ก้อนเดียว — init() เรียกซ้ำกลางทางได้ (ทำขั้นที่เหลือต่อ) */
+    ready() { return this.stage >= SYNTH_STAGES; }
+    init() { while (!this.ready()) { this.build(this.stage); this.stage++; } }
+    async warm() { while (!this.ready()) { this.build(this.stage); this.stage++; await nextTask(); } }
+    build(n) {
+      if (n === 0) return this.buildGraph();
+      if (n === 1) { this.ir = this.impulse(2.8, 2.6); return; }
+      if (n === 2) { this.verb.buffer = this.ir; this.ir = null; return; }       // ตั้ง buffer ให้ ConvolverNode (หนักในตัวเอง) แยกจากการสร้างข้อมูล
+      if (n === 3) { this.noise = this.noiseBuf(2); this.vinyl(); return; }
+      this.rainLayer(); this.tb = null; this.applyTrack(true);
+    }
+    buildGraph() {
       const AC = window.AudioContext || window.webkitAudioContext;
       try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* Safari 16.4+: เล่นได้แม้เปิดสวิตช์เงียบ */ }
       const ctx = (this.ctx = new AC());
@@ -1065,23 +1096,17 @@
       this.comp.connect(this.master); this.comp.connect(this.analyser);
       this.master.connect(ctx.destination);
 
-      this.verb = ctx.createConvolver(); this.verb.buffer = this.impulse(2.8, 2.6);
+      this.verb = ctx.createConvolver();
       this.send = ctx.createGain();
       const wet = ctx.createGain(); wet.gain.value = 0.55;
       this.send.connect(this.verb); this.verb.connect(wet); wet.connect(this.bus);
-
-      this.noise = this.noiseBuf(2);
-      this.vinyl();
-      this.rainLayer();
-      this.tb = null;
-      this.applyTrack(true);
     }
 
     /* เลือกเพลง (ก่อน init = แค่จำไว้) — หลัง init: เพลงเก่า fade ออก เพลงใหม่ fade เข้า (crossfade) แล้วเริ่มนับจังหวะใหม่จาก bar 0 */
     setTrack(i) {
       this.ti = clamp(i | 0, 0, TRACKS.length - 1);
       this.T = TRACKS[this.ti];
-      if (this.ctx) this.applyTrack(false);
+      if (this.ready()) this.applyTrack(false);       // ยังสร้างไม่ครบ = applyTrack(true) ขั้นสุดท้ายใช้ this.T ที่เพิ่งเลือกเอง
     }
     applyTrack(first) {
       const ctx = this.ctx, t = ctx.currentTime, T = this.T, old = this.tb;
@@ -1297,7 +1322,7 @@
     fade(to) { this.master.gain.setTargetAtTime(to, this.ctx.currentTime, 0.08); }
 
     async start() {
-      if (!this.ctx) this.init();
+      this.init();
       clearTimeout(this.sus);
       await this.ctx.resume();
       this.playing = true;
@@ -1380,7 +1405,7 @@
       return e;
     }
     let engine = engineOf(0);
-    let lastVol = startVol, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true;
+    let lastVol = startVol, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true, vuCheck = true;
     const vw = 60, vh = 34;
 
     // ---- Media Session: หน้าจอล็อก/ศูนย์ควบคุมของมือถือ (artwork = ไอคอนบัตร) ----
@@ -1446,8 +1471,8 @@
       $("#miniState").replaceChildren(icon(engine.playing ? "pause" : "play"));
       if (ms) { try { ms.playbackState = engine.playing ? "playing" : "paused"; } catch { /* ignore */ } }
       if (engine instanceof Synth) {
-        keep = keep || silentAudio();
-        if (engine.playing) keep.play().catch(() => {}); else keep.pause();
+        if (engine.playing) { keep = keep || silentAudio(); keep.play().catch(() => {}); }   // สร้างตอนเล่นจริงเท่านั้น (ไม่สร้าง Blob/Audio ตอนเปิดหน้า)
+        else if (keep) keep.pause();
       } else if (keep) keep.pause();
       wakeVU();
     }
@@ -1461,7 +1486,9 @@
       labels(); msSync();
       await engine.start();
     }
+    let toggles = 0;                                          // นับการสั่งเล่น/หยุด: ถ้ามีคนกดระหว่างรอ idle → ไม่เล่นอัตโนมัติทับ
     async function toggle() {
+      toggles++;
       try {
         if (engine.playing) engine.pause(); else await engine.start();
       } catch (e) {
@@ -1470,6 +1497,8 @@
       }
       paint();
     }
+    // #enter: เตรียมเอนจินสังเคราะห์แบบคืนเธรดเป็นระยะ แล้วค่อยขอเล่น — ข้ามถ้าระหว่างนั้นผู้ใช้กดเล่น/หยุดเอง (ไม่งั้น toggle จะหยุดเพลงที่เพิ่งกดเล่น)
+    const autoPlay = async () => { const n = toggles; if (engine.warm) await engine.warm(); if (toggles === n && !engine.playing) await toggle(); };
     const play = async () => { if (!engine.playing) await toggle(); };
     const pausePlayback = async () => { if (engine.playing) await toggle(); };
 
@@ -1533,13 +1562,14 @@
     /* The needle only animates while there is something to move: playing, or still settling
        to rest after pause. Then the rAF loop stops (also while the tab is hidden / VU not shown). */
     function wakeVU() {
-      vuShown = vu.offsetParent !== null;
-      if (!vuRaf && vuShown && !document.hidden) vuRaf = requestAnimationFrame(drawVU);
+      vuCheck = true;                                          // เช็กว่าเห็นอยู่ไหมตอนเริ่มเฟรม (ไม่อ่าน offsetParent กลางสคริปต์ → ไม่บังคับเลย์เอาต์)
+      if (!vuRaf && !document.hidden) vuRaf = requestAnimationFrame(drawVU);
     }
     document.addEventListener("visibilitychange", wakeVU);
 
     function drawVU(now) {
       vuRaf = 0;
+      if (vuCheck) { vuShown = vu.offsetParent !== null; vuCheck = false; }
       if (document.hidden || !vuShown) return;
       // target needle position 0..1 — analyser energy; no analyser = gentle wobble; paused = rest
       let k;
@@ -1577,7 +1607,7 @@
     }
     sizeVU();
     const toggleMute = () => volIcon.click();
-    return { toggle, play, pause: pausePlayback, next: () => go(1), prev: () => go(-1), toggleMute, sizeVU, wakeVU, relabel, isCollapsed: () => collapsed };
+    return { toggle, autoPlay, play, pause: pausePlayback, next: () => go(1), prev: () => go(-1), toggleMute, sizeVU, wakeVU, relabel, isCollapsed: () => collapsed };
   })();
 
   /* ---------------------------------------------------------
@@ -1821,23 +1851,28 @@
     if (lines.length) labelLoop($("#typed"), lines);          // ไม่มี bio = ไม่เริ่มตัวจับเวลาเลย
   }
 
-  async function enter() {
+  async function enter(auto) {                                 // auto = ข้าม splash ด้วย #enter (ไม่มีการแตะจริง)
     if (entered) return;
     entered = true;
     setInert(false);
     splashWrap.classList.add("gone");
     setTimeout(() => { splashWrap.hidden = true; }, 900);       // หลังเฟดจบ: display:none (หยุด animation วนของ splash)
     document.body.classList.add("entered");
-    $("#stage").focus({ preventScroll: true });                 // โฟกัสไม่หลุดหาย (ปุ่ม splash หายไปแล้ว) — Tab ถัดไปเริ่มจากต้นเนื้อหา
-    const playPromise = (P.music && P.music.autoplay === false) ? null : player.toggle(); // inside the click = allowed by autoplay policy
+    const focusStage = () => $("#stage").focus({ preventScroll: true });   // โฟกัสไม่หลุดหาย (ปุ่ม splash หายไปแล้ว) — Tab ถัดไปเริ่มจากต้นเนื้อหา
+    if (auto) beforePaint(focusStage); else focusStage();
+    let playPromise = null;
+    if (!(P.music && P.music.autoplay === false)) {
+      // inside the click = allowed by autoplay policy (ทำทันที); #enter ไม่มี gesture → เตรียมเอนจินตอนว่างทีละขั้น แล้วค่อยขอเล่น (รอ gesture แรกเหมือนเดิม)
+      const gesture = !auto || !navigator.userActivation || navigator.userActivation.isActive;
+      playPromise = gesture ? player.toggle() : new Promise((res) => idle(() => res(player.autoPlay()), 1500));
+    }
     setTimeout(() => badge.kick(110), 650);                    // the pass drops in and swings
     setTimeout(startBio, 1100);
     setTimeout(showViews, 700);
     if (tabsCtl && tabsCtl.current().id === "panel-about") animateStats();
     presence && presence.start();
     prefetchQr();
-    loadProjectStats();
-    loadGithubUser();
+    idle(() => { loadProjectStats(); loadGithubUser(); }, 1500);   // เครือข่าย GitHub ไม่ต้องแย่งเธรดหลักตอนเริ่ม — ผลไปเติมแถวสถิติ (ซ่อนอยู่จนกว่าจะมีข้อมูล) ตอนมาถึง
     await playPromise;
   }
 
@@ -1864,6 +1899,11 @@
     renderBack();
     setupBackground();
     setupThemePicker();
+    let fitQ = false;
+    const fitSoon = () => { if (!fitQ) { fitQ = true; beforePaint(() => { fitQ = false; fitName(); }); } };      // ฟอนต์ทยอยโหลดหลายก้อน → ปรับชื่อครั้งเดียวต่อเฟรม (ไม่บังคับเลย์เอาต์ซ้ำ)
+    fitSoon();                                            // ชื่อ: วัดในคิวก่อนวาดเฟรมแรก (ก่อนวัดแท็บ: อ่านก่อนเขียน) — ไม่บังคับเลย์เอาต์กลางสคริปต์
+    document.fonts && document.fonts.ready.then(fitSoon);
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitSoon);
     tabsCtl = setupTabs();
     setupShare();
     setupShortcuts();
@@ -1873,11 +1913,8 @@
     if (!OG) setupTitleAnimation();
 
     const saved = store.get("bio.theme");
-    applyTheme(saved ? themeName(saved) : themeName(P.theme));
+    applyTheme(saved ? themeName(saved) : themeName(P.theme), false, true);
 
-    fitName();
-    document.fonts && document.fonts.ready.then(fitName);
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitName);
     let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitName(); player.sizeVU(); }, 120); });
     reducedListeners.push(() => { if (entered && !OG) startBio(); });   // สลับ reduced motion ระหว่างใช้งาน → เริ่มลูป bio ใหม่ในโหมดที่ถูกต้อง
 
@@ -1889,11 +1926,11 @@
     const line = t("splashLine");
     if (reduced) word.textContent = line;
     else setTimeout(() => typeOnce(word, line, 70), 350);
-    splash.addEventListener("click", enter);
-    splash.focus({ preventScroll: true });
+    splash.addEventListener("click", () => enter(false));   // ไม่ส่ง Event เป็น auto
+    beforePaint(() => splash.focus({ preventScroll: true }));   // โฟกัสต้องรู้เลย์เอาต์ → รวมในคิวก่อนวาดเฟรมแรก
 
     // Preview helpers: add #enter to the URL to skip the splash (handy while editing)
-    if (location.hash === "#enter") enter();
+    if (location.hash === "#enter") enter(true);
   }
 
   boot();
