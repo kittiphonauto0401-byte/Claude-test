@@ -227,8 +227,11 @@ body.entered .hang { animation: drop .8s cubic-bezier(.3, 1.5, .5, 1) both; }
 .swing { perspective: 1600px; }
 .flipper { position: relative; transform-style: preserve-3d; transition: transform .75s var(--ease); }
 .flipper.flipped { transform: rotateY(180deg); }
-.face { -webkit-backface-visibility: hidden; backface-visibility: hidden; isolation: isolate; transition: visibility 0s; }
-.face-off { visibility: hidden; transition: visibility 0s .38s; }   /* ซ่อนตอนบัตรตะแคงตั้งฉาก (กลางการพลิก) */
+.face { -webkit-backface-visibility: hidden; backface-visibility: hidden; isolation: isolate; transition: visibility 0s, opacity 0s .1s; }
+/* สลับด้านที่เห็นพร้อมกันตอนบัตรตะแคงตั้งฉาก (--ease พุ่งเร็ว: ผ่าน 90° ที่ ≈ .1s ไม่ใช่ครึ่งทาง .375s) — WebKit/Safari ไม่ซ่อนลูกที่ถูก composite เอง
+   (.bio ที่มี transform+animation, สติกเกอร์) ด้วย backface-visibility ของ .face: ด้านที่หันหลังให้คนดูแต่ยังโชว์อยู่จะมีแถบ bio/สติกเกอร์กลับด้านทะลุออกมา
+   จึงใช้ opacity (ไม่ใช่แค่ visibility) ตัดด้านที่หันหลังออกจนกว่าจะถึง 90°; ด้านที่กำลังจะโชว์เป็น visible ทันที (opacity 0) เพื่อให้ .focus() ติดได้เลย */
+.face-off { visibility: hidden; opacity: 0; transition: visibility 0s .1s, opacity 0s .1s; }
 
 .badge {
   position: relative; display: flow-root; width: 100%; padding: 0 20px 34px; border-radius: 14px;
