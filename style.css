@@ -354,17 +354,17 @@ body.entered .hang { animation: drop .8s cubic-bezier(.3, 1.5, .5, 1) both; }
   content: ""; position: absolute; inset: -3px; border: 2px solid var(--line); border-color: color-mix(in srgb, var(--accent-deep) 40%, transparent); border-radius: 5px; transform: translate(2px, 1.5px) rotate(.8deg);
 }
 
-.name { display: flex; align-items: center; gap: 8px; margin-top: 18px; font: 800 3.1rem/.98 var(--f-display); font-stretch: 78%; letter-spacing: -.005em; text-transform: uppercase; }
+.name { display: flex; align-items: center; gap: 8px; margin-top: 18px; font: 800 3.1rem/.98 var(--f-display); font-stretch: 78%; letter-spacing: -.005em; text-transform: uppercase; min-height: .98em; }
 /* fitName() ลดขนาดจนพอดีบรรทัดเดียว → ไม่พอก็ตัดเป็น 2 บรรทัด (ขั้นต่ำ 14px) → สุดท้ายค่อยใส่ … ; ติ๊กอยู่ใน flex จึงไม่หลุดกรอบ */
 .name-text { display: block; flex: 0 1 auto; min-width: 0; padding: .12em 0; margin: -.12em 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name-text[data-wrap] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .verified { flex: none; color: var(--accent-deep); font-size: 22px; }
 .verified svg path:last-child { stroke: var(--paper); }
-.handle { margin-top: 6px; font-size: .86rem; font-weight: 500; letter-spacing: .02em; overflow-wrap: anywhere; }
-.role { margin-top: 2px; font: 600 .74rem/1.4 var(--f-display); font-stretch: 112%; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); overflow-wrap: anywhere; }
+.handle { margin-top: 6px; font-size: .86rem; line-height: 1.5; min-height: 1.5em; font-weight: 500; letter-spacing: .02em; overflow-wrap: anywhere; }
+.role { margin-top: 2px; min-height: 1.4em; font: 600 .74rem/1.4 var(--f-display); font-stretch: 112%; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); overflow-wrap: anywhere; }
 .bio { /* label-maker strip */
   position: relative; overflow: hidden; display: grid;
-  margin: 14px -2px 0; padding: 6px 12px; min-height: 2.2em; border-radius: 2px; transform: rotate(-.9deg);
+  margin: 14px -2px 0; padding: 6px 12px; min-height: 2.4em; border-radius: 2px; transform: rotate(-.9deg);
   background: var(--ink); color: var(--paper); font: 500 .84rem/1.5 var(--f-mono); letter-spacing: .02em;
   box-shadow: 0 1px 0 rgb(0 0 0 / .3), 0 3px 5px -2px rgb(0 0 0 / .4);
 }
@@ -389,7 +389,7 @@ body.entered .hang { animation: drop .8s cubic-bezier(.3, 1.5, .5, 1) both; }
 .perf::before, .perf::after { content: ""; position: absolute; top: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--desk); box-shadow: inset 0 2px 3px rgb(0 0 0 / .8); }
 .perf::before { left: -9px; } .perf::after { right: -9px; }
 
-.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 500 .8rem/1.5 var(--f-mono); }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 1.5em; font: 500 .8rem/1.5 var(--f-mono); }
 .meta li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .meta li[hidden] { display: none; }
 .meta .ico { font-size: 15px; color: var(--ink-2); }
@@ -397,7 +397,7 @@ body.entered .hang { animation: drop .8s cubic-bezier(.3, 1.5, .5, 1) both; }
 
 .codebox { position: relative; margin-top: 14px; }
 #barcode { display: block; width: 100%; height: 38px; fill: var(--ink); }
-.code-txt { display: block; margin-top: 3px; font-size: var(--fs-min); line-height: 1.4; letter-spacing: .24em; color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
+.code-txt { display: block; margin-top: 3px; font-size: var(--fs-min); line-height: 1.4; min-height: 1.4em; letter-spacing: .24em; color: var(--ink-2); text-align: center; overflow-wrap: anywhere; }
 
 /* die-cut stickers straddling the bottom edge */
 .badges { position: absolute; left: 14px; right: 14px; bottom: -22px; display: flex; flex-wrap: wrap; gap: 0; z-index: 4; }
