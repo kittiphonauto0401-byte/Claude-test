@@ -1,7 +1,7 @@
 /* ==========================================================
    Bio page engine — reads everything from config.js
-   Sections: helpers · icons · themes · render · badge physics · audio · discord · boot
-   กติกา: ข้อมูลจากภายนอก (Lanyard / GitHub) ใส่ผ่าน textContent เท่านั้น — innerHTML ใช้กับสตริงค่าคงที่ใน UI เท่านั้น
+   Sections: helpers · i18n · icons · themes · render · nav/tabs · github · QR/vCard · sheets · audio · player · discord · boot
+   กติกา: ข้อมูลจากภายนอก (Lanyard / GitHub / config) ใส่ผ่าน textContent เท่านั้น — innerHTML ใช้กับสตริงค่าคงที่ของไอคอน UI (ฟังก์ชัน icon()) เท่านั้น
    ========================================================== */
 (() => {
   "use strict";
@@ -17,7 +17,6 @@
   const REPO_RE = /^[\w.-]+\/[\w.-]+$/;
   const USER_RE = /^[A-Za-z0-9-]+$/;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
   const rand = (a = 0, b = 1) => a + Math.random() * (b - a);
   const root = document.documentElement;
 
@@ -26,7 +25,6 @@
   const reducedListeners = [];
   const onMq = (fn) => (mqReduce.addEventListener ? mqReduce.addEventListener("change", fn) : mqReduce.addListener(fn));
   onMq((e) => { reduced = e.matches; reducedListeners.forEach((f) => f()); });
-  const fine = matchMedia("(pointer: fine)").matches && matchMedia("(hover: hover)").matches;
 
   const store = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -39,44 +37,40 @@
      --------------------------------------------------------- */
   const STR = {
     th: {
-      welcome: "ยินดีต้อนรับ", splashLine: "แตะเพื่อหยิบบัตรของคุณ", splashHint: "♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด",
-      themeAside: "ธีมและแชร์", share: "แชร์", themeChange: "เปลี่ยนธีม", theme: "ธีม",
-      profile: "โปรไฟล์", userId: "รหัสผู้ใช้", views: "ยอดเข้าชม", viewsSr: " ครั้ง ยอดเข้าชมโปรไฟล์", verified: "ยืนยันแล้ว",
-      location: "ที่อยู่", localTime: "เวลาท้องถิ่น", localTimeSr: "เวลาท้องถิ่น ",
-      sections: "ส่วนต่างๆ", tabLinks: "ลิงก์", tabProjects: "โปรเจกต์", tabAbout: "เกี่ยวกับ", skills: "ทักษะ", facts: "เรื่องสนุก",
-      footLine: "พิมพ์เองทีละบรรทัด", discord: "สถานะ Discord", github: "GitHub",
+      welcome: "ยินดีต้อนรับ", splashLine: "แตะเพื่อเปิด", splashHint: "♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด",
+      appearance: "การแสดงผล", accent: "สีเน้น", solid: "ลดความโปร่งใส", close: "ปิด",
+      profile: "โปรไฟล์", verified: "ยืนยันแล้ว", location: "ที่อยู่", localTime: "เวลาท้องถิ่น", pronouns: "สรรพนาม",
+      sections: "ส่วนต่างๆ", tabLinks: "ลิงก์", tabProjects: "โปรเจกต์", tabAbout: "เกี่ยวกับ",
+      social: "โซเชียล", links: "ลิงก์", highlights: "จุดเด่น", info: "ข้อมูล", skills: "ทักษะ", facts: "เรื่องสนุก",
+      discord: "สถานะ Discord", github: "GitHub",
       player: "เครื่องเล่นเพลง", play: "เล่น", pause: "หยุด", mute: "ปิดเสียง", unmute: "เปิดเสียง", volume: "ระดับเสียง",
-      prevTrack: "เพลงก่อนหน้า", nextTrack: "เพลงถัดไป", collapse: "ย่อเครื่องเล่น", openPlayer: "เปิดเครื่องเล่นเพลง", statePlaying: "กำลังเล่น", statePaused: "หยุดอยู่",
-      flip: "พลิก", flipToBack: "พลิกบัตรไปดูด้านหลัง", flipToFront: "พลิกบัตรกลับมาด้านหน้า", badgeBack: "ด้านหลังบัตร",
-      ret: "หากพบ กรุณาส่งคืนที่", save: "บันทึกรายชื่อติดต่อ", sig: "ลายมือชื่อผู้ถือบัตร", qr: "คิวอาร์โค้ดของหน้านี้",
-      fine1: "ห้ามโอนหรือแลกเปลี่ยน", fine2: "เข้าได้หนึ่งคนต่อหนึ่งหน้า", fine3: "ขาดบรรยากาศดีๆ บัตรเป็นโมฆะ",
-      langBtn: "TH EN: สลับเป็นภาษาอังกฤษ", langSet: "เปลี่ยนเป็นภาษาไทยแล้ว",
-      copied: "คัดลอกลิงก์แล้ว ✓", copyFail: "คัดลอกไม่สำเร็จ", saved: "ดาวน์โหลดไฟล์รายชื่อติดต่อแล้ว ✓",
+      prevTrack: "เพลงก่อนหน้า", nextTrack: "เพลงถัดไป", nowPlaying: "กำลังเล่นอยู่", upNext: "รายการเพลง", openPlayer: "เปิดเครื่องเล่นเพลง", statePlaying: "กำลังเล่น", statePaused: "หยุดอยู่",
+      shareTitle: "แชร์รายชื่อติดต่อ", actShare: "แชร์", actShareX: "รายชื่อติดต่อ", actSave: "บันทึก", actSaveX: "รายชื่อติดต่อ", email: "อีเมล", shareLink: "แชร์ลิงก์…", copyLink: "คัดลอกลิงก์", save: "บันทึกรายชื่อติดต่อ", qr: "คิวอาร์โค้ดของหน้านี้",
+      langSr: ": สลับเป็นภาษาอังกฤษ", langSet: "เปลี่ยนเป็นภาษาไทยแล้ว",
+      copied: "คัดลอกลิงก์แล้ว", copyFail: "คัดลอกไม่สำเร็จ", saved: "ดาวน์โหลดไฟล์รายชื่อติดต่อแล้ว",
       noFile: "ไม่พบไฟล์เพลง — เปลี่ยนไปเล่นเพลง lo-fi ที่สร้างสดแทน",
-      repos: "รีโป", followers: "ผู้ติดตาม", since: "สมาชิกตั้งแต่", elapsed: "ผ่านไปแล้ว",
+      repos: "รีโพสิทอรี", followers: "ผู้ติดตาม", since: "สมาชิกตั้งแต่", elapsed: "ผ่านไปแล้ว",
       online: "ออนไลน์", idle: "ไม่อยู่", dnd: "ห้ามรบกวน", offline: "ออฟไลน์",
       listenSpotify: "กำลังฟัง Spotify", playing: "กำลังเล่น", streaming: "กำลังสตรีม", listening: "กำลังฟัง", watching: "กำลังดู", competing: "กำลังแข่งใน",
-      orange: "ส้ม", lime: "เขียวมะนาว", cobalt: "โคบอลต์", red: "แดง", pink: "ชมพู",
+      blue: "น้ำเงิน", indigo: "คราม", purple: "ม่วง", pink: "ชมพู", red: "แดง", orange: "ส้ม", green: "เขียว", teal: "เขียวน้ำทะเล",
     },
     en: {
-      welcome: "Welcome", splashLine: "tap to pick up your pass", splashHint: "♪ sound on for the best vibe",
-      themeAside: "Theme and share", share: "Share", themeChange: "Change theme", theme: "Theme",
-      profile: "Profile", userId: "User ID", views: "Profile views", viewsSr: " profile views", verified: "Verified",
-      location: "Location", localTime: "Local time", localTimeSr: "Local time ",
-      sections: "Sections", tabLinks: "Links", tabProjects: "Projects", tabAbout: "About", skills: "Skills", facts: "Fun facts",
-      footLine: "typed out by hand", discord: "Discord status", github: "GitHub",
+      welcome: "Welcome", splashLine: "Tap to open", splashHint: "♪ sound on for the best vibe",
+      appearance: "Appearance", accent: "Accent colour", solid: "Reduce transparency", close: "Close",
+      profile: "Profile", verified: "Verified", location: "Location", localTime: "Local time", pronouns: "Pronouns",
+      sections: "Sections", tabLinks: "Links", tabProjects: "Projects", tabAbout: "About",
+      social: "Social", links: "Links", highlights: "Highlights", info: "Info", skills: "Skills", facts: "Fun facts",
+      discord: "Discord status", github: "GitHub",
       player: "Music player", play: "Play", pause: "Pause", mute: "Mute", unmute: "Unmute", volume: "Volume",
-      prevTrack: "Previous track", nextTrack: "Next track", collapse: "Collapse player", openPlayer: "Open music player", statePlaying: "playing", statePaused: "paused",
-      flip: "Flip", flipToBack: "Flip the badge to see the back", flipToFront: "Flip the badge back to the front", badgeBack: "Back of badge",
-      ret: "IF FOUND, PLEASE RETURN TO", save: "Save contact", sig: "AUTHORIZED SIGNATURE", qr: "QR code for this page",
-      fine1: "Not transferable.", fine2: "Admits one visitor to one page.", fine3: "Void without good vibes.",
-      langBtn: "TH EN: switch to Thai", langSet: "Switched to English",
-      copied: "Link copied ✓", copyFail: "Couldn't copy", saved: "Contact file downloaded ✓",
+      prevTrack: "Previous track", nextTrack: "Next track", nowPlaying: "Now playing", upNext: "Tracks", openPlayer: "Open music player", statePlaying: "playing", statePaused: "paused",
+      shareTitle: "Share contact", actShare: "Share", actShareX: " contact", actSave: "Save", actSaveX: " contact", email: "Email", shareLink: "Share link…", copyLink: "Copy link", save: "Save contact", qr: "QR code for this page",
+      langSr: ": switch to Thai", langSet: "Switched to English",
+      copied: "Link copied", copyFail: "Couldn't copy", saved: "Contact file downloaded",
       noFile: "Music file not found — playing the generated lo-fi instead",
-      repos: "repos", followers: "followers", since: "member since", elapsed: "elapsed",
+      repos: "Repositories", followers: "Followers", since: "Member since", elapsed: "elapsed",
       online: "online", idle: "idle", dnd: "do not disturb", offline: "offline",
       listenSpotify: "Listening to Spotify", playing: "Playing", streaming: "Streaming", listening: "Listening to", watching: "Watching", competing: "Competing in",
-      orange: "orange", lime: "lime", cobalt: "cobalt", red: "red", pink: "pink",
+      blue: "blue", indigo: "indigo", purple: "purple", pink: "pink", red: "red", orange: "orange", green: "green", teal: "teal",
     },
   };
   let lang = "th";
@@ -166,61 +160,50 @@
     return (graphemeRe && s.match(graphemeRe)) || Array.from(s);
   };
 
-  function countUp(node, to, ms = 1200, suffix = "") {
-    let nf = null;                                        // Intl.NumberFormat เดียวใช้ทุกเฟรม (toLocaleString() สร้างใหม่ทุกครั้ง)
-    try { nf = new Intl.NumberFormat(); } catch { /* ใช้ toLocaleString แทน */ }
-    const fmt = (v) => (nf ? nf.format(Math.round(v)) : Math.round(v).toLocaleString()) + suffix;
-    if (reduced) { node.textContent = fmt(to); return; }
-    const t0 = performance.now();
-    const f = (now) => {
-      const k = clamp((now - t0) / ms, 0, 1);
-      node.textContent = fmt(to * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) requestAnimationFrame(f);
-    };
-    requestAnimationFrame(f);
-  }
-
   /* ---------------------------------------------------------
-     UI icons (stroke style, 24×24)
+     UI icons — เส้น 24×24 หน้าตาแบบไอคอนระบบ: เส้นหนา 1.7, ปลายและมุมมน, สัดส่วนแสงเท่ากันทุกตัว
+     (ไม่ใช้ SF Symbols — วาดเองทั้งหมด) · คลาส .fillable = รูปปิดที่ถมสีได้ตอนเป็นแท็บที่เลือก
      --------------------------------------------------------- */
   const UI = {
-    pin: '<path d="M12 21s-7-6.2-7-11.2a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.6"/>',
-    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.3 2"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
-    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/>',
-    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+    pin: '<path d="M12 21s-6.5-5.7-6.5-10.6a6.5 6.5 0 0 1 13 0C18.5 15.3 12 21 12 21z"/><circle cx="12" cy="10.3" r="2.4"/>',
+    clock: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.5V12l3.2 1.9"/>',
+    user: '<circle class="fillable" cx="12" cy="8" r="3.8"/><path class="fillable" d="M4.6 19.8c0-3.6 3.3-5.8 7.4-5.8s7.4 2.2 7.4 5.8z"/>',
+    mail: '<rect x="3.2" y="5.2" width="17.6" height="13.6" rx="3.2"/><path d="m4 7.7 8 5.4 8-5.4"/>',
+    link: '<path d="M10.2 13.8a4.2 4.2 0 0 0 5.9 0l2.8-2.8a4.2 4.2 0 0 0-5.9-5.9l-1 1"/><path d="M13.8 10.2a4.2 4.2 0 0 0-5.9 0L5.1 13a4.2 4.2 0 0 0 5.9 5.9l1-1"/>',
+    chevron: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+    ext: '<path d="M8 16 16 8M9 8h7v7"/>',
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    play: '<path d="M8 5.2v13.6L19.2 12z" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
-    pause: '<rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
-    volume: '<path d="M11 5 6.5 9h-3v6h3L11 19z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/>',
-    mute: '<path d="M11 5 6.5 9h-3v6h3L11 19z"/><path d="m16 9.5 5 5m0-5-5 5"/>',
-    share: '<circle cx="18" cy="5.5" r="2.7"/><circle cx="6" cy="12" r="2.7"/><circle cx="18" cy="18.5" r="2.7"/><path d="m8.4 10.7 7.2-3.9M8.4 13.3l7.2 3.9"/>',
-    star: '<path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" stroke="none"/>',
-    repo: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>',
-    people: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.3a3.4 3.4 0 0 1 0 6.4M18 14.4c2.2.8 3.5 2.7 3.5 5.6"/>',
-    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4m8-4v4"/>',
-    flip: '<path d="M4 11.5a8 8 0 0 1 14-4.6l2 2.1"/><path d="M20.2 4.5v4.6h-4.6"/><path d="M20 12.5a8 8 0 0 1-14 4.6L4 15"/><path d="M3.8 19.5v-4.6h4.6"/>',
-    download: '<path d="M12 4v11M7 10.5l5 5 5-5"/><path d="M5 19.5h14"/>',
-    prev: '<path d="M18.5 5.6v12.8L9 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="5" y="5.4" width="2.6" height="13.2" rx="1" fill="currentColor" stroke="none"/>',
-    next: '<path d="M5.5 5.6v12.8L15 12z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><rect x="16.4" y="5.4" width="2.6" height="13.2" rx="1" fill="currentColor" stroke="none"/>',
-    down: '<path d="m6 9.5 6 6 6-6"/>',
-    laptop: '<rect x="4.5" y="5" width="15" height="10.5" rx="1.8"/><path d="M2.5 19.5h19"/>',
-    gamepad: '<path d="M7.2 7.5h9.6a4.6 4.6 0 0 1 4.5 5.5l-.6 3a2.4 2.4 0 0 1-4 1.3L14 15.5h-4l-3.7 1.8a2.4 2.4 0 0 1-4-1.3l-.6-3a4.6 4.6 0 0 1 4.5-5.5z"/><path d="M8 10.2v3.2M6.4 11.8h3.2"/><circle cx="15.4" cy="11" r=".7" fill="currentColor"/><circle cx="17.6" cy="13" r=".7" fill="currentColor"/>',
+    play: '<path d="M8 5.6v12.8a.6.6 0 0 0 .9.5l10-6.4a.6.6 0 0 0 0-1L8.9 5.1a.6.6 0 0 0-.9.5z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+    pause: '<rect x="6" y="5" width="4.2" height="14" rx="1.4" fill="currentColor" stroke="none"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.4" fill="currentColor" stroke="none"/>',
+    prev: '<path d="M11.6 6.7v10.6a.5.5 0 0 1-.8.4L4.4 12.4a.5.5 0 0 1 0-.8l6.4-5.3a.5.5 0 0 1 .8.4zM19.8 6.7v10.6a.5.5 0 0 1-.8.4l-6.4-5.3a.5.5 0 0 1 0-.8L19 6.3a.5.5 0 0 1 .8.4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
+    next: '<path d="M12.4 6.7v10.6a.5.5 0 0 0 .8.4l6.4-5.3a.5.5 0 0 0 0-.8l-6.4-5.3a.5.5 0 0 0-.8.4zM4.2 6.7v10.6a.5.5 0 0 0 .8.4l6.4-5.3a.5.5 0 0 0 0-.8L5 6.3a.5.5 0 0 0-.8.4z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
+    volume: '<path d="M10.8 5.4 6.9 9H4.6A1.1 1.1 0 0 0 3.5 10.1v3.8A1.1 1.1 0 0 0 4.6 15h2.3l3.9 3.6a.6.6 0 0 0 1-.4V5.8a.6.6 0 0 0-1-.4z" fill="currentColor" stroke="none"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18 6.8a7.5 7.5 0 0 1 0 10.4"/>',
+    mute: '<path d="M10.8 5.4 6.9 9H4.6A1.1 1.1 0 0 0 3.5 10.1v3.8A1.1 1.1 0 0 0 4.6 15h2.3l3.9 3.6a.6.6 0 0 0 1-.4V5.8a.6.6 0 0 0-1-.4z" fill="currentColor" stroke="none"/><path d="m15.6 9.6 5 4.8m0-4.8-5 4.8"/>',
+    share: '<path d="M12 3.6v11.4M7.9 7.6 12 3.5l4.1 4.1"/><path d="M8.4 10.4H7.3A2.5 2.5 0 0 0 4.8 12.9v5.2a2.5 2.5 0 0 0 2.5 2.5h9.4a2.5 2.5 0 0 0 2.5-2.5v-5.2a2.5 2.5 0 0 0-2.5-2.5h-1.1"/>',
+    saveContact: '<circle cx="9.6" cy="8" r="3.6"/><path d="M3.4 19.6c0-3.5 2.8-5.7 6.2-5.7 1 0 1.9.2 2.7.5"/><path d="M18 13.6v6.4M14.8 16.8h6.4"/>',
+    copy: '<rect x="8.6" y="8.6" width="11" height="11.4" rx="2.6"/><path d="M15.6 8.6V6.7a2.6 2.6 0 0 0-2.6-2.6H6.7a2.6 2.6 0 0 0-2.6 2.6V13a2.6 2.6 0 0 0 2.6 2.6h1.9"/>',
+    xmark: '<path d="m6.6 6.6 10.8 10.8m0-10.8L6.6 17.4"/>',
+    star: '<path d="m12 3.4 2.6 5.5 6 .8-4.4 4.2 1.1 6L12 17l-5.3 2.9 1.1-6L3.4 9.7l6-.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>',
+    repo: '<path d="M5 4.6A1.6 1.6 0 0 1 6.6 3H19v15H6.6A1.6 1.6 0 0 0 5 19.6z"/><path d="M5 19.6A1.6 1.6 0 0 0 6.6 21H19v-3"/>',
+    people: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.6 19.6c0-3.4 2.8-5.6 6.4-5.6s6.4 2.2 6.4 5.6"/><path d="M15.8 5.4a3.3 3.3 0 0 1 0 6.2M18 14.3c2.1.8 3.4 2.6 3.4 5.3"/>',
+    cal: '<rect x="3.6" y="5" width="16.8" height="15.4" rx="3.2"/><path d="M3.6 10h16.8M8 3.2v3.6m8-3.6v3.6"/>',
+    laptop: '<rect x="4.6" y="5" width="14.8" height="10.4" rx="1.9"/><path d="M2.6 19.4h18.8"/>',
+    gamepad: '<path d="M7.3 7.6h9.4a4.6 4.6 0 0 1 4.5 5.4l-.6 3a2.4 2.4 0 0 1-4 1.3L14 15.6h-4l-3.6 1.7a2.4 2.4 0 0 1-4-1.3l-.6-3a4.6 4.6 0 0 1 4.5-5.4z"/><path d="M8 10.3v3.2M6.4 11.9h3.2"/><circle cx="15.4" cy="11.1" r=".7" fill="currentColor"/><circle cx="17.6" cy="13.1" r=".7" fill="currentColor"/>',
     moon: '<path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6z"/>',
-    coffee: '<path d="M4.5 9.5h12v6a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4z"/><path d="M16.5 10.8h1.4a2.4 2.4 0 0 1 0 4.8h-1.4"/><path d="M8.3 3.5c-.8 1 .8 1.8 0 3M12.3 3.5c-.8 1 .8 1.8 0 3"/>',
-    bolt: '<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',
-    rocket: '<path d="M12 2.5c3.5 2 5 5.5 4.5 10l-2.2 2.3H9.7L7.5 12.5C7 8 8.5 4.5 12 2.5z"/><circle cx="12" cy="9.5" r="1.6"/><path d="M7.7 13.5 5 16.5l3 .3M16.3 13.5l2.7 3-3 .3M10.5 18.5 12 21.5l1.5-3"/>',
-    mailbox: '<path d="M3.5 19v-8a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v8z"/><path d="M13.5 6.5V19M6.8 11h3.2M17.3 3v3.5h2"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
-    bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.6V8M2.5 12.5v3M21.5 12.5v3"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/><path d="M9.6 16.3h4.8"/>',
-    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4" height="6.5" rx="1.6"/>',
-    flask: '<path d="M9.5 3.5h5M10.5 3.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-9.5v-6"/><path d="M7.8 15h8.4"/>',
-    folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
-    code: '<path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/>',
-    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
-    camera: '<path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.5"/>',
-    book: '<path d="M4.5 5.5A1.5 1.5 0 0 1 6 4h13v15H6a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M4.5 20.5v-15M8.5 8h6"/>',
-    verified: '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="m7.8 12.4 2.9 2.9 5.6-6" stroke="#fff" stroke-width="2.2"/>',
+    coffee: '<path d="M4.6 9.6h11.9v6a4 4 0 0 1-4 4h-3.9a4 4 0 0 1-4-4z"/><path d="M16.5 10.8h1.4a2.4 2.4 0 0 1 0 4.8h-1.4"/><path d="M8.3 3.6c-.8 1 .8 1.8 0 3M12.3 3.6c-.8 1 .8 1.8 0 3"/>',
+    bolt: '<path d="m13.2 2.7-8 10.6a.6.6 0 0 0 .5 1h5.1l-1 7a.4.4 0 0 0 .7.3l8-10.6a.6.6 0 0 0-.5-1h-5.1l1-6.9a.4.4 0 0 0-.7-.4z"/>',
+    rocket: '<path d="M12 2.6c3.5 2 5 5.5 4.5 10l-2.2 2.3H9.7L7.5 12.6C7 8.1 8.5 4.6 12 2.6z"/><circle cx="12" cy="9.5" r="1.6"/><path d="M7.7 13.6 5 16.6l3 .3M16.3 13.6l2.7 3-3 .3M10.5 18.6 12 21.6l1.5-3"/>',
+    mailbox: '<path d="M3.6 19v-8a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v8z"/><path d="M13.6 6.5V19M6.9 11h3.2M17.4 3v3.5h2"/>',
+    globe: '<circle cx="12" cy="12" r="8.8"/><path d="M3.2 12h17.6M12 3.2c2.8 3 2.8 14.6 0 17.6M12 3.2c-2.8 3-2.8 14.6 0 17.6"/>',
+    bot: '<rect x="4.6" y="8" width="14.8" height="11" rx="3.2"/><path d="M12 4.6V8M2.6 12.5v3M21.4 12.5v3"/><circle cx="12" cy="4" r="1"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/><path d="M9.6 16.3h4.8"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.6" y="14" width="4" height="6.4" rx="1.7"/><rect x="16.4" y="14" width="4" height="6.4" rx="1.7"/>',
+    flask: '<path d="M9.6 3.6h4.8M10.5 3.6v6L5.2 18.9a1.6 1.6 0 0 0 1.4 2.4h10.8a1.6 1.6 0 0 0 1.4-2.4L13.5 9.6v-6"/><path d="M7.8 15h8.4"/>',
+    folder: '<path class="fillable" d="M3.6 7.4a2.2 2.2 0 0 1 2.2-2.2h3.6c.6 0 1.1.2 1.5.7l.9 1.1c.3.4.8.6 1.3.6h5.1a2.2 2.2 0 0 1 2.2 2.2v7.8a2.2 2.2 0 0 1-2.2 2.2H5.8a2.2 2.2 0 0 1-2.2-2.2z"/>',
+    code: '<path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.6 5.5l-3.2 13"/>',
+    music: '<path d="M9 18V6.4l10-2V16"/><circle cx="6.6" cy="18" r="2.5"/><circle cx="16.6" cy="16" r="2.5"/>',
+    camera: '<path d="M4 8.7a2.1 2.1 0 0 1 2.1-2.1h1.8L9.4 4.6h5.2l1.5 2h1.8A2.1 2.1 0 0 1 20 8.7v8.2a2.1 2.1 0 0 1-2.1 2.1H6.1A2.1 2.1 0 0 1 4 16.9z"/><circle cx="12" cy="12.6" r="3.5"/>',
+    book: '<path d="M4.6 5.6A1.6 1.6 0 0 1 6.2 4H19v15H6.2a1.6 1.6 0 0 0-1.6 1.6z"/><path d="M4.6 20.6v-15M8.6 8h6"/>',
+    verified: '<path d="' + "M22.1 12.0L21.8 12.8L21.2 13.5L20.5 14.0L20.1 14.6L20.1 15.3L20.3 16.2L20.4 17.2L20.2 17.9L19.5 18.4L18.6 18.6L17.7 18.6L17.0 18.9L16.6 19.4L16.2 20.3L15.8 21.1L15.1 21.6L14.3 21.6L13.5 21.2L12.7 20.7L12.0 20.5L11.3 20.7L10.5 21.2L9.7 21.6L8.9 21.6L8.2 21.1L7.8 20.3L7.4 19.4L7.0 18.9L6.3 18.6L5.4 18.6L4.5 18.4L3.8 17.9L3.6 17.2L3.7 16.2L3.9 15.3L3.9 14.6L3.5 14.0L2.8 13.5L2.2 12.8L1.9 12.0L2.2 11.2L2.8 10.5L3.5 10.0L3.9 9.4L3.9 8.7L3.7 7.8L3.6 6.8L3.8 6.1L4.5 5.6L5.4 5.4L6.3 5.4L7.0 5.1L7.4 4.6L7.8 3.7L8.2 2.9L8.9 2.4L9.7 2.4L10.5 2.8L11.3 3.3L12.0 3.5L12.7 3.3L13.5 2.8L14.3 2.4L15.1 2.4L15.8 2.9L16.2 3.7L16.6 4.6L17.0 5.1L17.7 5.4L18.6 5.4L19.5 5.6L20.2 6.1L20.4 6.8L20.3 7.8L20.1 8.7L20.1 9.4L20.5 10.0L21.2 10.5L21.8 11.2z" + '" fill="currentColor" stroke="none"/><path d="m7.9 12.4 2.8 2.8 5.5-5.8" stroke="#fff" stroke-width="2.3"/>',
   };
   const UI_HAS = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(UI, name);
   const SVGNS = "http://www.w3.org/2000/svg";
@@ -232,7 +215,7 @@
   };
   // ไอคอน UI: ประกอบจากแผนที่ค่าคงที่ UI เท่านั้น (ข้อมูลจากภายนอกไม่มีทางเข้า innerHTML)
   function icon(name) {
-    const n = svgNode("i", { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" });
+    const n = svgNode("i", { fill: "none", stroke: "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round" });
     n.innerHTML = UI_HAS(name) ? UI[name] : UI.link;
     return n;
   }
@@ -254,38 +237,28 @@
   }
 
   /* ---------------------------------------------------------
-     Themes
+     Themes — สีเน้นแบบระบบ iOS 8 สี (ค่าจริงอยู่ใน style.css ตาม data-theme)
      --------------------------------------------------------- */
-  const THEMES = {
-    orange: "#ff5a1f",
-    lime: "#c9f03a",
-    cobalt: "#2b4be0",
-    red: "#d3271c",
-    pink: "#ff4d9d",
-  };
-  // names from the previous design still work in config.js / saved choices
-  const LEGACY = { violet: "cobalt", ocean: "cobalt", rose: "pink", emerald: "lime", sunset: "orange" };
-  const themeName = (n) => (THEMES[n] ? n : LEGACY[n] || "orange");
+  const THEMES = { blue: "#0088ff", indigo: "#6155f5", purple: "#cb30e0", pink: "#ff2d55", red: "#ff383c", orange: "#ff8d28", green: "#34c759", teal: "#00c3d0" };
+  // ชื่อธีมจากดีไซน์ก่อนหน้า (ใน config.js / ค่าที่บันทึกไว้) ยังใช้ได้
+  const LEGACY = { lime: "green", cobalt: "blue", violet: "purple", ocean: "teal", rose: "pink", emerald: "green", sunset: "orange" };
+  const themeName = (n) => (Object.prototype.hasOwnProperty.call(THEMES, n) ? n : LEGACY[n] || "blue");
 
-  // generated fallback photo: a silhouette + letter on paper (the CSS duotone inks it)
+  // โมโนแกรมตัวแรกของชื่อ (ใช้ทำรูปสำรองในที่ที่ต้องเป็นรูปภาพ เช่น การ์ด Discord ตัวอย่าง)
   function makeAvatar() {
     const letter = escXml(firstGrapheme(ownerName()).toUpperCase());
     const s =
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 170'>` +
-      `<rect width='140' height='170' fill='#f1ece0'/><rect y='128' width='140' height='42' fill='#6b665b'/>` +
-      `<circle cx='70' cy='62' r='30' fill='#2a2722'/><path d='M14 170c0-42 25-62 56-62s56 20 56 62z' fill='#2a2722'/>` +
-      `<text x='70' y='160' text-anchor='middle' font-family='Arial Black,Helvetica,Arial,sans-serif' font-size='44' font-weight='900' fill='#f1ece0'>${letter}</text></svg>`;
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#9a9ca8'/><stop offset='1' stop-color='#6e707c'/></linearGradient></defs>` +
+      `<rect width='96' height='96' fill='url(#g)'/><text x='48' y='62' text-anchor='middle' font-family='system-ui,Arial,sans-serif' font-size='44' font-weight='600' fill='#fff'>${letter}</text></svg>`;
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
   }
 
-  // favicon = tiny badge in the current ink colour
+  // favicon = ไทล์โมโนแกรมสีเน้นปัจจุบัน
   function setFavicon(hex) {
     const letter = escXml(firstGrapheme(ownerName()).toUpperCase());
     const s =
-      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>` +
-      `<rect x='12' y='3' width='40' height='58' rx='5' fill='#efe9dc'/><rect x='25' y='8' width='14' height='4' rx='2' fill='#161513'/>` +
-      `<rect x='12' y='17' width='40' height='11' fill='${hex}'/>` +
-      `<text x='32' y='53' font-size='22' font-family='Arial Black,Helvetica,Arial,sans-serif' font-weight='900' text-anchor='middle' fill='#1c1a17'>${letter}</text></svg>`;
+      `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='${hex}'/>` +
+      `<text x='32' y='44' font-size='34' font-family='system-ui,Arial,sans-serif' font-weight='700' text-anchor='middle' fill='#fff'>${letter}</text></svg>`;
     let link = $('link[rel="icon"]');
     if (!link) { link = el("link", { rel: "icon" }); document.head.append(link); }
     link.href = "data:image/svg+xml," + encodeURIComponent(s);
@@ -300,7 +273,7 @@
       b.setAttribute("aria-checked", String(on));
       b.tabIndex = on ? 0 : -1;                           // roving tabindex: Tab เข้า/ออกกลุ่มครั้งเดียว ลูกศรเลื่อนเลือก
     });
-    if (soon) idle(() => setFavicon(THEMES[root.dataset.theme] || THEMES[name]));   // ตอนเปิดหน้า: ไอคอนแท็บไม่ต้องรอเฟรมแรก (ใช้ธีมปัจจุบัน ณ ตอนนั้น เผื่อผู้ใช้เปลี่ยนก่อน)
+    if (soon) idle(() => setFavicon(THEMES[root.dataset.theme] || THEMES[name]));   // ตอนเปิดหน้า: ไอคอนแท็บไม่ต้องรอเฟรมแรก
     else setFavicon(THEMES[name]);
   }
 
@@ -309,20 +282,19 @@
     $$("#themeList button").forEach((b) => { const n = t(b.dataset.theme); b.setAttribute("aria-label", n); b.title = n; });
   }
 
-  function setupThemePicker() {
-    const box = $(".themes"), toggle = $("#themeToggle"), list = $("#themeList");
+  /* ปุ่ม "การแสดงผล" (มุมขวาบน): สีเน้น 8 แบบ (radiogroup) + สวิตช์ "ลดความโปร่งใส" (Safari ไม่เปิดให้เว็บอ่านค่านี้จากระบบ จึงมีตัวเลือกในหน้า) */
+  function setupAppearance() {
+    const toggle = $("#themeToggle"), pop = $("#appearance"), list = $("#themeList"), sw = $("#solidSw"), box = toggle.parentElement;
+    if ("switch" in HTMLInputElement.prototype) root.classList.add("has-switch");   // Safari 17.4+: สวิตช์ของระบบ (มี haptic บน iOS 18+) — ที่อื่นใช้ CSS เลียนแบบ
     for (const [name, hex] of Object.entries(THEMES)) {
-      list.append(el("button", {
-        type: "button", role: "radio", "aria-checked": "false",
-        "data-theme": name, style: `--sw:${hex}`,
-      }));
+      list.append(el("button", { type: "button", role: "radio", "aria-checked": "false", "data-theme": name, class: "sw-btn", style: `--sw:${hex}` }, el("span")));
     }
     labelThemes();
     list.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-theme]");
       if (b) applyTheme(b.dataset.theme, true);
     });
-    // radiogroup: ←↑ / →↓ / Home / End ย้ายโฟกัสพร้อมเลือกธีม (เหมือน radio ปกติ)
+    // radiogroup: ←↑ / →↓ / Home / End ย้ายโฟกัสพร้อมเลือกสี (เหมือน radio ปกติ)
     list.addEventListener("keydown", (e) => {
       const btns = $$("button", list), i = btns.indexOf(document.activeElement), n = btns.length;
       if (i < 0) return;
@@ -332,71 +304,28 @@
       btns[j].focus();
       applyTheme(btns[j].dataset.theme, true);
     });
-    const setOpen = (open) => { box.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
-    toggle.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!box.classList.contains("open")); });
-    document.addEventListener("click", (e) => { if (!box.contains(e.target)) setOpen(false); });
+    const setOpen = (open, focus) => {
+      pop.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open && focus) { const cur = $('button[aria-checked="true"]', list); (cur || $("button", list)).focus({ preventScroll: true }); }
+    };
+    toggle.addEventListener("click", (e) => { e.stopPropagation(); setOpen(pop.hidden, pop.hidden); });
+    document.addEventListener("click", (e) => { if (!pop.hidden && !box.contains(e.target)) setOpen(false); });
+    box.addEventListener("focusout", (e) => { if (!pop.hidden && e.relatedTarget && !box.contains(e.relatedTarget)) setOpen(false); });   // Tab ออกนอกกลุ่ม = ปิด
     addEventListener("keydown", (e) => {
-      if (e.key !== "Escape" || !box.classList.contains("open")) return;
-      if (list.contains(document.activeElement)) toggle.focus();   // ปิดแล้วรายการจะซ่อน → คืนโฟกัสให้ปุ่ม
+      if (e.key !== "Escape" || pop.hidden) return;
+      const inside = box.contains(document.activeElement);
       setOpen(false);
+      if (inside) toggle.focus();
     });
-  }
-
-  /* ---------------------------------------------------------
-     Typewriter
-     --------------------------------------------------------- */
-  function typeOnce(node, text, speed = 70) {
-    const g = graphemes(text);
-    let i = 0;
-    (function step() {
-      node.textContent = g.slice(0, ++i).join("");
-      if (i < g.length) later(step, speed + rand(-20, 25));
-    })();
-  }
-
-  /* Label maker: each line prints in left -> right while the previous strip is fed out
-     to the left, so the strip is never blank. Reduced motion: plain swap every 4s.
-     เรียกซ้ำได้ (เช่นตอนผู้ใช้สลับ reduced motion) — รอบเก่าหยุดเองด้วย gen; ทุกขั้นหยุดรอตอนแท็บถูกซ่อน (later) */
-  let bioGen = 0;
-  function labelLoop(node, lines, o = {}) {
-    const gen = ++bioGen;
-    const L = lines.map(graphemes).filter((g) => g.length);
-    node.replaceChildren();
-    if (!L.length) return;
-    if (reduced) {
-      let k = 0;
-      node.textContent = L[0].join("");
-      if (L.length > 1) (function swap() {
-        later(() => { if (gen !== bioGen) return; node.textContent = L[++k % L.length].join(""); swap(); }, 4000);
-      })();
-      return;
-    }
-    let i = 0, cur = null;
-    function next() {
-      if (gen !== bioGen) return;
-      const g = L[i++ % L.length], old = cur;
-      const done = document.createTextNode(""), caret = el("i", { class: "caret" });
-      const line = (cur = el("span", { class: "bio-line in" }, done, caret));
-      node.append(line);
-      if (old) {
-        const c = old.querySelector(".caret");
-        if (c) c.remove();
-        old.classList.remove("in"); old.classList.add("out");
-        setTimeout(() => old.remove(), 340);
-      }
-      let n = 0, fresh = null;
-      (function step() {
-        if (gen !== bioGen) return;
-        n++;
-        done.data = g.slice(0, n - 1).join("");
-        if (fresh) fresh.remove();
-        fresh = el("span", { class: "bio-ch", text: g[n - 1] });
-        line.insertBefore(fresh, caret);
-        if (n < g.length) later(step, (o.speed ?? 62) + rand(-18, 26));
-        else if (L.length > 1) later(next, o.hold ?? 2200);
-      })();
-    }
-    next();
+    const setSolid = (on, persist) => {
+      root.toggleAttribute("data-solid", on);
+      sw.checked = on;
+      if (persist) store.set("bio.solid", on ? "1" : "0");
+    };
+    sw.addEventListener("change", () => setSolid(sw.checked, true));
+    setSolid(store.get("bio.solid") === "1", false);
+    return { close: () => setOpen(false) };
   }
 
   /* ---------------------------------------------------------
@@ -411,88 +340,119 @@
 
   // ผลจาก GitHub เก็บไว้ที่นี่ เพื่อวาดซ้ำได้ตอนสลับภาษา (ไม่ต้องยิง API อีก)
   const gh = { user: null, repos: {} };
-  let statsDone = false;
+
+  // ข้อความรองใต้ชื่อลิงก์: โดเมน+พาธของ URL / อีเมล / เบอร์ (ลิงก์ "#" = ไม่มี)
+  function hostPath(url) {
+    const u = safeHref(url);
+    if (/^mailto:/i.test(u)) return u.slice(7).split("?")[0];
+    if (/^tel:/i.test(u)) return u.slice(4);
+    if (/^https?:\/\//i.test(u)) return u.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+    return "";
+  }
+  const isExt = (url) => /^https?:/i.test(safeHref(url));
+  const endMark = (url) => el("span", { class: "row-end" }, icon(isExt(url) ? "ext" : "chevron"));
+  const TILE_COLORS = ["blue", "green", "orange", "pink", "indigo", "teal", "purple", "red"];
+  // สีตัวอักษร/ไอคอนบนสีแบรนด์: พื้นอ่อน (เช่น Snapchat เหลือง) ใช้ดำ ที่เหลือขาว
+  function brandInk(hex) {
+    const n = parseInt(hex, 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? "#000" : "#fff";
+  }
+
+  /* โปรไฟล์ → ปุ่มกลมใต้ชื่อ: แชร์ · บันทึกรายชื่อ · อีเมล · GitHub (สองอันหลังแสดงเมื่อมีใน config) */
+  function renderActions() {
+    const all = [...(P.socials || []), ...(P.links || [])];
+    const mail = all.map((x) => safeHref(x && x.url)).find((u) => /^mailto:/i.test(u));
+    let ghUrl = (P.socials || []).filter((s) => s && s.icon === "github").map((s) => safeHref(s.url)).find((u) => /^https:/i.test(u));
+    if (!ghUrl && USER_RE.test(String(P.github || "").trim())) ghUrl = "https://github.com/" + String(P.github).trim();
+    const acts = [
+      { ic: "share", label: t("actShare"), more: t("actShareX"), id: "actShare" },
+      { ic: "saveContact", label: t("actSave"), more: t("actSaveX"), id: "actSave" },
+    ];
+    if (mail) acts.push({ ic: "mail", label: t("email"), href: mail, id: "actMail" });
+    if (ghUrl) acts.push({ brand: (BRANDS.github || {}).d, label: "GitHub", href: ghUrl, id: "actGh" });
+    $("#actions").replaceChildren(...acts.map((a) => {
+      // ชื่อที่เข้าถึงได้ = ข้อความที่เห็น + ส่วนต่อที่ซ่อน (เช่น "บันทึก" + " รายชื่อติดต่อ") จึงขึ้นต้นด้วยข้อความที่เห็นเสมอ
+      const inner = [el("span", { class: "act-ic" }, a.brand ? brandIcon(a.brand) : icon(a.ic)), el("span", { class: "act-lb", text: a.label }), a.more ? el("span", { class: "sr-only", text: a.more }) : ""];
+      return a.href
+        ? el("a", { class: "act", id: a.id, ...linkAttrs(a.href) }, ...inner)
+        : el("button", { class: "act", id: a.id, type: "button" }, ...inner);
+    }));
+    $("#actShare").addEventListener("click", (e) => sheets.open("shareSheet", e.currentTarget));
+    $("#actSave").addEventListener("click", saveContact);
+    const brandIc = $("#actGh .brand"); if (brandIc) brandIc.style.cssText = "width:24px;height:24px;fill:currentColor";
+  }
 
   /* renderContent(): วาดข้อความทั้งหมดที่ขึ้นกับ config + ภาษา — เรียกซ้ำได้ (สลับภาษา) เพราะทุกส่วน replaceChildren */
   function renderContent() {
-    const name = ownerName();
+    const name = ownerName(), letter = firstGrapheme(name).toUpperCase(), role = tx(P.role).trim();
     document.title = name;
     $('meta[property="og:title"]')?.setAttribute("content", name);
 
     $("#name").textContent = name;
-    $("#handle").textContent = "@" + handleOf();
-    const uid = String(P.uid ?? 1).padStart(3, "0");
-    $("#uid").textContent = uid;
-    $("#role").textContent = tx(P.role) || "Developer";
-    $("#badgeLabel").textContent = tx(P.badgeLabel) || "ALL ACCESS";
-    $("#stampText").textContent = tx(P.stamp) || "STAFF";
-    $("#bandYear").textContent = "★ " + new Date().getFullYear();
-    $("#strapText").textContent = Array(14).fill(name + " ★").join("  ");
-    $("#codeTxt").textContent = handleOf().toUpperCase() + " · " + uid.padStart(6, "0");
-    $("#barcode").replaceChildren(...barcodeBars(handleOf()));
+    $("#navTitle").textContent = name;
+    $("#role").textContent = role ? role + " · @" + handleOf() : "@" + handleOf();
     $("#verified").hidden = !P.verified;
     $("#footName").textContent = name;
     $("#year").textContent = new Date().getFullYear();
+    $("#lockName").textContent = name;
+    $("#lockRole").textContent = role || "@" + handleOf();
+    $("#lockCta").textContent = t("splashLine");
+    $("#shareName").textContent = name;
+    $("#shareHandle").textContent = "@" + handleOf();
+    $("#avLetter").textContent = letter;
+    $("#lockAv").textContent = letter;
+    $("#shareAv").textContent = letter;
 
-    // avatar (alt = ชื่อเจ้าของ; รูปสำรองที่สร้างเองเป็นของตกแต่ง → alt ว่าง)
+    // รูปโปรไฟล์: ใช้ไฟล์จริงถ้าโหลดได้ ไม่งั้นโมโนแกรมตัวแรก (ตัวอักษรอยู่ใต้รูปเสมอ จึงไม่มีกรอบว่าง/รูปเสีย)
     const img = $("#avatar");
-    const useGenerated = () => { img.dataset.gen = "1"; img.alt = ""; img.src = makeAvatar(); };
-    if (P.avatar) {
-      if (img.dataset.gen) img.alt = "";
-      else {
-        img.alt = name;
-        if (!img.getAttribute("src")) { img.addEventListener("error", useGenerated, { once: true }); img.src = P.avatar; }
-      }
-    } else { img.alt = ""; img.src = makeAvatar(); }
+    if (P.avatar && !img.dataset.tried) {
+      img.dataset.tried = "1";
+      img.addEventListener("load", () => { img.hidden = false; img.alt = ownerName(); $$(".lock-av, .share-av").forEach((n) => { n.replaceChildren(el("img", { src: P.avatar, alt: "" })); }); }, { once: true });
+      img.addEventListener("error", () => { img.hidden = true; img.removeAttribute("src"); }, { once: true });
+      img.src = P.avatar;
+    }
+    img.alt = img.hidden ? "" : name;
 
-    // bio: แถบพิมพ์ดีดซ่อนจากโปรแกรมอ่านจอ (พิมพ์ทีละตัว) — ให้ข้อความเต็มทุกบรรทัดแทน + ตัวคุมความสูงให้แถบไม่กระโดด
+    // bio: บรรทัดทั้งหมดซ้อนในช่องเดียว (ความสูงเท่าบรรทัดที่ยาวที่สุด) สลับด้วย cross-fade — โปรแกรมอ่านจออ่านทุกบรรทัดจากข้อความซ่อน
     const lines = bioLines();
     $("#bio").hidden = !lines.length;
     $("#bioSr").textContent = lines.join(" · ");
-    $("#bioSizer").replaceChildren(...lines.map((x) => el("span", { text: x })));
+    $("#bioVis").replaceChildren(...lines.map((x, i) => el("span", { class: "bio-line" + (i ? "" : " on"), text: x })));
 
-    // badges: สติกเกอร์ไม่ใช่ปุ่ม → ไม่เป็น tab stop; ชื่อสำหรับโปรแกรมอ่านจออยู่ที่ role=img
-    const badges = $("#badges");
-    badges.replaceChildren(...(P.badges || []).map((b) =>
-      el("li", { class: "tip", "data-tip": tx(b.label) }, el("span", { class: "stk", role: "img", "aria-label": tx(b.label) }, glyph(b, "star")))));
-    badges.hidden = !badges.children.length;
+    renderActions();
 
-    // meta
-    const loc = tx(P.location), pro = tx(P.pronouns);
-    $("#metaLoc span:last-child").textContent = loc;
-    $("#metaLoc").hidden = !loc;
-    $("#metaPro span:last-child").textContent = pro;
-    $("#metaPro").hidden = !pro;
-
-    // socials
+    // socials: แถวสไตล์ Settings — ไทล์สีแบรนด์ + ชื่อ + โดเมน
     const socials = $("#socials");
     socials.replaceChildren(...(P.socials || []).map((s) => {
-      const ic = BRANDS[s.icon], label = tx(s.label);
-      return el("li", {}, el("a", { class: "tip", ...linkAttrs(s.url), "aria-label": label, "data-tip": label },
-        ic ? brandIcon(ic.d) : icon(s.icon === "mail" ? "mail" : "link")));
+      const ic = Object.prototype.hasOwnProperty.call(BRANDS, s.icon) ? BRANDS[s.icon] : null, label = tx(s.label), sub = hostPath(s.url);
+      const hex = ic && /^[0-9a-f]{6}$/i.test(ic.hex || "") ? ic.hex : "";
+      const tile = el("span", { class: "tile" + (hex ? "" : s.icon === "mail" ? " t-blue" : " t-gray"), style: hex ? `background:#${hex};color:${brandInk(hex)}` : null },
+        ic ? brandIcon(ic.d) : icon(s.icon === "mail" ? "mail" : "link"));
+      return el("li", {}, el("a", { class: "row", ...linkAttrs(s.url) }, tile,
+        el("span", { class: "row-t" }, el("b", { text: label }), sub ? el("span", { class: "row-s one", text: sub }) : ""), endMark(s.url)));
     }));
-    socials.hidden = !socials.children.length;
+    $("#socialSec").hidden = !socials.children.length;
 
     // wide links
     const links = $("#links");
-    links.replaceChildren(...(P.links || []).map((l) =>
-      el("a", { class: "link", ...linkAttrs(l.url) },
-        el("span", { class: "em" }, glyph(l, "link")),
-        el("span", {}, el("b", { text: tx(l.title) }), el("small", { text: tx(l.desc) })),
-        el("span", { class: "arrow ico" }, icon("arrow")))));
+    links.replaceChildren(...(P.links || []).map((l, i) => {
+      const desc = tx(l.desc);
+      return el("li", {}, el("a", { class: "row", ...linkAttrs(l.url) },
+        el("span", { class: "tile t-" + TILE_COLORS[i % TILE_COLORS.length] }, glyph(l, "link")),
+        el("span", { class: "row-t" }, el("b", { text: tx(l.title) }), desc ? el("span", { class: "row-s", text: desc }) : ""), endMark(l.url)));
+    }));
+    $("#linksSec").hidden = !links.children.length;
 
     // projects
     const projBox = $("#projects");
-    projBox.replaceChildren(...(P.projects || []).map((pr) => {
-      const tags = el("ul", { class: "p-tags" });
-      (pr.tags || []).forEach((x) => tags.append(el("li", { text: tx(x) })));
+    projBox.replaceChildren(...(P.projects || []).map((pr, i) => {
+      const tags = (pr.tags || []).map(tx).filter(Boolean).join(" · "), desc = tx(pr.desc);
       const meta = el("ul", { class: "p-meta", "aria-label": "GitHub", lang: "en" });
-      const a = el("a", { class: "project", ...linkAttrs(pr.url) },
-        el("span", { class: "em" }, glyph(pr, "folder")),
-        el("span", {}, el("b", { text: tx(pr.title) }), el("small", { text: tx(pr.desc) }), tags.children.length ? tags : "", meta),
-        el("span", { class: "arrow ico" }, icon("arrow")));
+      const a = el("a", { class: "row row-p", ...linkAttrs(pr.url) },
+        el("span", { class: "tile t-" + TILE_COLORS[(i + 2) % TILE_COLORS.length] }, glyph(pr, "folder")),
+        el("span", { class: "row-t" }, el("b", { text: tx(pr.title) }), desc ? el("span", { class: "row-s", text: desc }) : "", tags ? el("span", { class: "p-tags", text: tags }) : "", meta), endMark(pr.url));
       if (REPO_RE.test(pr.repo || "")) { a.dataset.repo = pr.repo; fillRepoMeta(a, gh.repos[pr.repo]); }
-      return a;
+      return el("li", {}, a);
     }));
 
     // placeholder links ("#") should not jump to the top
@@ -500,49 +460,202 @@
 
     // about — ส่วนที่ว่างถูกซ่อนทั้งหัวข้อ+รายการ
     const A = P.about || {};
-    const stats = (A.stats || []), skills = (A.skills || []), facts = (A.facts || []);
+    const stats = (A.stats || []), skills = (A.skills || []), facts = (A.facts || []), badges = (P.badges || []);
     $("#aboutText").textContent = tx(A.text);
-    $("#stats").replaceChildren(...stats.map((s) => {
-      const suf = s.suffix || "";
-      return el("div", { class: "stat" }, el("b", { "data-to": s.value, "data-suffix": suf, text: (statsDone ? Math.round(+s.value).toLocaleString() : "0") + suf }), el("span", { text: tx(s.label) }));
-    }));
-    $("#stats").hidden = !stats.length;
+    $("#textSec").hidden = !tx(A.text);
+    $("#stats").replaceChildren(...stats.map((s) => el("div", { class: "stat" }, el("b", { text: Math.round(+s.value || 0).toLocaleString() + (s.suffix || "") }), el("span", { text: tx(s.label) }))));
+    $("#statsW").hidden = !stats.length;
+    $("#badges").replaceChildren(...badges.map((b) => el("li", {}, el("span", { class: "ico" }, glyph(b, "star")), tx(b.label))));
+    $("#badgeSec").hidden = !badges.length;
     $("#skills").replaceChildren(...skills.map((x) => el("li", { text: tx(x) })));
     $("#skillsSec").hidden = !skills.length;
-    $("#facts").replaceChildren(...facts.map((f) =>
-      el("li", {}, el("span", { class: "em" }, glyph(f, "star")), el("span", { text: tx(f.text) }))));
+    $("#facts").replaceChildren(...facts.map((f) => el("li", {}, el("div", { class: "row" }, el("span", { class: "tile t-" + TILE_COLORS[(facts.indexOf(f) + 1) % TILE_COLORS.length] }, glyph(f, "star")), el("span", { class: "row-t", text: tx(f.text) })))));
     $("#factsSec").hidden = !facts.length;
-    renderGhRow();
 
-    // แท็บที่ไม่มีเนื้อหา = ซ่อน (setupTabs เลือกแท็บแรกที่เหลือ; เหลือแท็บเดียว = ซ่อนแถบแท็บ)
-    const hasLinks = socials.children.length || links.children.length;
-    const hasAbout = !!(tx(A.text) || stats.length || skills.length || facts.length || USER_RE.test(String(P.github || "").trim()));
-    $("#tab-links").hidden = !hasLinks;
-    $("#tab-projects").hidden = !projBox.children.length;
-    $("#tab-about").hidden = !hasAbout;
+    // info rows: ที่อยู่ / เวลา / สรรพนาม
+    const loc = tx(P.location), pro = tx(P.pronouns);
+    $("#metaLoc .row-v").textContent = loc;
+    $("#metaLoc").hidden = !loc;
+    $("#metaPro .row-v").textContent = pro;
+    $("#metaPro").hidden = !pro;
+    $("#metaTime").hidden = !P.timezone;
+    $("#infoSec").hidden = !(loc || pro || P.timezone);
+    markFirst($("#info"));
+    renderGhRow();
+    clockDraw && clockDraw(true);
+    syncTabs();
   }
+
+  // ขีดคั่นอยู่บน "แถวที่ 2 เป็นต้นไป": แถวแรกที่มองเห็นของลิสต์ที่มีแถวซ่อนได้ ต้องไม่มีขีดด้านบน
+  const markFirst = (ul) => { let seen = false; Array.from(ul.children).forEach((li) => { li.classList.toggle("first", !li.hidden && !seen); if (!li.hidden) seen = true; }); };
 
   function setupBackground() {
     const bg = P.background || {};
     root.style.setProperty("--dim", bg.dim ?? 0.45);
-    const m = $("#bgMedia");
+    const wall = $("#lockWall");
     if (bg.video) {
       const v = el("video", { muted: true, loop: true, autoplay: true, playsinline: true, "aria-hidden": "true" });
-      v.muted = true; v.src = bg.video; m.append(v); m.classList.add("has");
+      v.muted = true; v.src = bg.video; wall.prepend(v); wall.classList.add("has");
       v.play?.().catch(() => {});
     } else if (bg.image) {
-      m.style.backgroundImage = `url("${String(bg.image).replace(/"/g, "%22")}")`;
-      m.classList.add("has");
+      wall.style.backgroundImage = `url("${String(bg.image).replace(/"/g, "%22")}")`;
+      wall.classList.add("has");
     }
   }
 
+  /* bio: เปลี่ยนบรรทัดด้วย cross-fade ทุก ~4 วินาที (หยุดตอนซ่อนแท็บ); reduced motion = สลับทันทีด้วยเวลาเดิม (CSS ตัด transition) */
+  let bioGen = 0;
+  function startBio() {
+    const gen = ++bioGen, vis = $("#bioVis"), n = vis.children.length;
+    if (n < 2) return;
+    let k = Math.max(0, Array.from(vis.children).findIndex((c) => c.classList.contains("on")));
+    (function step() {
+      later(() => {
+        if (gen !== bioGen) return;
+        const ls = vis.children;
+        ls[k].classList.remove("on"); k = (k + 1) % ls.length; ls[k].classList.add("on");
+        step();
+      }, 4200);
+    })();
+  }
+
   /* ---------------------------------------------------------
-     Tabs, clock, views, tab-title
+     Clock: นาฬิกาหน้าล็อก (เวลา/วันที่ของผู้ชม) + แถว "เวลาท้องถิ่น" ของเจ้าของ (ตาม config.timezone)
      --------------------------------------------------------- */
-  function animateStats() {
-    if (statsDone || !entered) return;
-    statsDone = true;
-    $$(".stat b").forEach((b) => countUp(b, +b.dataset.to, 1200, b.dataset.suffix));
+  let clockDraw = null;
+  function setupClock() {
+    const out = $("#metaTime .row-v"), lt = $("#lockTime"), ld = $("#lockDate");
+    const opts = { hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short" };
+    let fmt, dfmt = null, dLang = "";
+    try { fmt = new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: P.timezone || undefined }); }
+    catch { fmt = new Intl.DateTimeFormat("en-GB", opts); }
+    let prev = "";
+    const draw = (force) => {
+      const now = new Date();
+      const key = now.getHours() + ":" + now.getMinutes() + lang;
+      if (key === prev && force !== true) return;
+      prev = key;
+      if (!entered) {
+        lt.textContent = now.getHours() + ":" + String(now.getMinutes()).padStart(2, "0");
+        if (dLang !== lang) { dLang = lang; try { dfmt = new Intl.DateTimeFormat(lang === "th" ? "th-TH" : "en-US", { weekday: "long", day: "numeric", month: "long" }); } catch { dfmt = null; } }
+        ld.textContent = dfmt ? dfmt.format(now) : "";
+      }
+      const parts = fmt.formatToParts(now);
+      const g = (k) => (parts.find((p) => p.type === k) || {}).value || "";
+      out.textContent = g("hour") + ":" + g("minute") + " " + g("timeZoneName");
+    };
+    clockDraw = draw;
+    draw(true);
+    loop(draw, 1000, draw);          // หยุดตอนแท็บซ่อน แล้ววาดใหม่ทันทีที่กลับมา
+  }
+
+  /* ชื่อแท็บพิมพ์ดีดแบบ gun.lol: เล่นไม่กี่รอบแล้วหยุดที่ชื่อเฉยๆ (ไม่แก้ document.title ตลอดไป)
+     — หยุดตอนแท็บซ่อน, เล่นอีก 1 รอบทุกครั้งที่กลับมา, ไม่เล่นถ้า reduced motion หรือ titleAnimation: false */
+  function setupTitleAnimation() {
+    if (!P.titleAnimation) return;
+    const full = Array.from("@" + handleOf());
+    if (full.length < 2) return;
+    const frames = [];
+    for (let i = 1; i <= full.length; i++) frames.push(full.slice(0, i).join(""));
+    for (let i = 0; i < 10; i++) frames.push(full.join(""));
+    for (let i = full.length - 1; i >= 1; i--) frames.push(full.slice(0, i).join(""));
+    const STEP = 220, rest = () => { document.title = ownerName(); };
+    let run = 0;
+    function play(cycles) {
+      const id = ++run, total = frames.length * cycles;
+      let k = 0;
+      (function tick() {
+        if (id !== run) return;
+        if (reduced || k >= total) { rest(); return; }
+        document.title = frames[k++ % frames.length] + "​";
+        later(tick, STEP);
+      })();
+    }
+    play(3);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) play(1); });
+    reducedListeners.push(() => { if (reduced) { run++; rest(); } else play(1); });
+  }
+
+  /* ---------------------------------------------------------
+     แถบนำทาง: แถบกระจกโผล่เมื่อเลื่อนลง + ชื่อเล็กโผล่เมื่อ Large Title เลื่อนพ้นใต้แถบ (IntersectionObserver ล้วน ไม่มี scroll listener)
+     --------------------------------------------------------- */
+  function setupNav() {
+    if (!("IntersectionObserver" in window)) return;
+    const nav = $("#navbar");
+    new IntersectionObserver(([e]) => nav.classList.toggle("scrolled", !e.isIntersecting)).observe($("#topSentinel"));
+    // วิดเจ็ต Now playing อยู่บนจอ → ซ่อนมินิเพลเยอร์ (CSS เฉพาะมือถือ)
+    new IntersectionObserver(([e]) => document.body.classList.toggle("np-seen", e.isIntersecting && e.intersectionRatio > 0.6), { threshold: [0, 0.6, 1] }).observe($("#npWidget"));
+    beforePaint(() => {
+      const h = Math.max(40, Math.round(nav.getBoundingClientRect().height));
+      new IntersectionObserver(([e]) => nav.classList.toggle("show-title", !e.isIntersecting && e.boundingClientRect.bottom < h + 2), { rootMargin: `-${h}px 0px 0px 0px` }).observe($("#name"));
+    });
+  }
+
+  /* ---------------------------------------------------------
+     Tabs (tablist: แถบกระจกล่างบนมือถือ · sidebar ≥ 900px) — ซ่อนแท็บที่ไม่มีเนื้อหา; เหลือแท็บเดียว = ซ่อนทั้งแถบ
+     --------------------------------------------------------- */
+  const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+  let tabsCtl = null;
+  const syncTabs = () => { tabsCtl && tabsCtl.sync(); };
+  function setupTabs() {
+    const bar = $("#tabs"), all = $$('[role="tab"]', bar);
+    const mqSide = matchMedia("(min-width: 900px)");
+    const panelOf = (tb) => document.getElementById(tb.getAttribute("aria-controls"));
+    let tabs = [], panels = [], cur = 0;
+    const place = () => {
+      if (!tabs[cur]) return;
+      bar.style.setProperty("--ix", tabs[cur].offsetLeft + "px");
+      bar.style.setProperty("--iw", tabs[cur].offsetWidth + "px");
+    };
+    let placeQ = false;
+    const placeSoon = () => { if (!placeQ) { placeQ = true; beforePaint(() => { placeQ = false; place(); bar.classList.add("ready"); }); } };
+    function select(i, focus, user) {
+      cur = i;
+      tabs.forEach((tb, j) => {
+        tb.setAttribute("aria-selected", String(j === i));
+        tb.tabIndex = j === i ? 0 : -1;
+        panels[j].hidden = j !== i;
+      });
+      placeSoon();
+      if (focus) tabs[i].focus();
+      if (user) {                                          // เปลี่ยนแท็บตอนเลื่อนลงมาไกล → เลื่อนกลับให้ต้นแผงอยู่ใต้แถบนำทาง (ไม่ค้างกลางหน้า)
+        const top = $("#panels").getBoundingClientRect().top + scrollY - $("#navbar").offsetHeight - 8;
+        if (scrollY > top) scrollTo({ top: Math.max(0, top), behavior: reduced ? "auto" : "smooth" });
+      }
+    }
+    function sync() {                                      // เรียกหลังวาดเนื้อหาใหม่ (สลับภาษา): ตัดสินใจว่าแท็บไหนซ่อน
+      const has = {
+        "tab-links": !!($("#socials").children.length || $("#links").children.length),
+        "tab-projects": !!$("#projects").children.length,
+        "tab-about": true,                                 // วิดเจ็ต Now playing อยู่ในแท็บนี้เสมอ
+      };
+      all.forEach((tb) => { tb.hidden = !has[tb.id]; });
+      if (all.every((tb) => tb.hidden)) all[0].hidden = false;
+      const keep = tabs[cur];
+      tabs = all.filter((tb) => !tb.hidden);
+      panels = tabs.map(panelOf);
+      all.forEach((tb) => { if (tb.hidden) panelOf(tb).hidden = true; });
+      panels.forEach((pn) => { if (!pn.querySelector(FOCUSABLE)) pn.tabIndex = 0; else pn.removeAttribute("tabindex"); });   // แผงที่ไม่มีอะไรให้โฟกัส → เลื่อน/อ่านด้วยคีย์บอร์ดได้
+      bar.hidden = tabs.length < 2;
+      document.body.classList.toggle("no-tabs", tabs.length < 2);
+      select(Math.max(0, tabs.indexOf(keep)), false);
+    }
+    all.forEach((tb) => {
+      tb.addEventListener("click", () => { const i = tabs.indexOf(tb); if (i >= 0) select(i, false, true); });
+      tb.addEventListener("keydown", (e) => {
+        const i = tabs.indexOf(tb), n = tabs.length;
+        const next = e.key === "ArrowRight" || e.key === "ArrowDown", prev = e.key === "ArrowLeft" || e.key === "ArrowUp";
+        if (next) { e.preventDefault(); select((i + 1) % n, true, true); }
+        else if (prev) { e.preventDefault(); select((i - 1 + n) % n, true, true); }
+        else if (e.key === "Home") { e.preventDefault(); select(0, true, true); }
+        else if (e.key === "End") { e.preventDefault(); select(n - 1, true, true); }
+      });
+    });
+    const orient = () => { bar.setAttribute("aria-orientation", mqSide.matches ? "vertical" : "horizontal"); placeSoon(); };
+    (mqSide.addEventListener ? mqSide.addEventListener("change", orient) : mqSide.addListener(orient));
+    orient();
+    addEventListener("resize", placeSoon);
+    return { sync, place: placeSoon, current: () => panels[cur] };
   }
 
   /* ---------------------------------------------------------
@@ -591,13 +704,13 @@
     const row = $("#ghRow"), d = gh.user;
     row.replaceChildren();
     if (d) {
-      const item = (ic, ...kids) => el("li", {}, el("span", { class: "ico" }, icon(ic)), ...kids);
-      if (Number.isFinite(d.public_repos)) row.append(item("repo", el("b", { text: d.public_repos.toLocaleString() }), el("span", { text: t("repos") })));
-      if (Number.isFinite(d.followers)) row.append(item("people", el("b", { text: d.followers.toLocaleString() }), el("span", { text: t("followers") })));
+      const item = (ic, label, value) => el("li", {}, el("div", { class: "row" }, el("span", { class: "ico" }, icon(ic)), el("span", { class: "row-t", text: label }), el("span", { class: "row-v", text: value })));
+      if (Number.isFinite(d.public_repos)) row.append(item("repo", t("repos"), d.public_repos.toLocaleString()));
+      if (Number.isFinite(d.followers)) row.append(item("people", t("followers"), d.followers.toLocaleString()));
       const yr = new Date(d.created_at).getFullYear();
-      if (Number.isFinite(yr)) row.append(item("cal", el("span", { text: t("since") }), el("b", { text: String(yr) })));
+      if (Number.isFinite(yr)) row.append(item("cal", t("since"), String(yr)));
     }
-    row.hidden = !row.children.length;
+    $("#ghSec").hidden = !row.children.length;
   }
   async function loadGithubUser() {
     const user = String(P.github || "").trim();
@@ -608,226 +721,6 @@
     renderGhRow();
   }
 
-  /* แท็บ: ซ่อนแท็บที่ไม่มีเนื้อหา (render ตั้ง hidden ไว้แล้ว) — เหลือ 1 แท็บ = ซ่อนแถบแท็บ,
-     ไม่เหลือเลย = คงแท็บ Links ไว้ แต่ซ่อนกระดาษทั้งแผ่น */
-  const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
-  function setupTabs() {
-    const bar = $("#tabs"), all = $$('[role="tab"]', bar);
-    if (all.every((t) => t.hidden)) { all[0].hidden = false; $(".sheet").hidden = true; }
-    const tabs = all.filter((t) => !t.hidden);
-    const panelOf = (t) => document.getElementById(t.getAttribute("aria-controls"));
-    const panels = tabs.map(panelOf);
-    all.forEach((t) => { panelOf(t).hidden = true; });
-    panels.forEach((pn) => { if (!pn.querySelector(FOCUSABLE)) pn.tabIndex = 0; });   // แผงที่ไม่มีอะไรให้โฟกัส → เลื่อน/อ่านด้วยคีย์บอร์ดได้
-    bar.hidden = tabs.length < 2;
-    let cur = 0;
-    const place = () => {
-      bar.style.setProperty("--ix", tabs[cur].offsetLeft + "px");
-      bar.style.setProperty("--iw", tabs[cur].offsetWidth + "px");
-    };
-    let placeQ = false;
-    const placeSoon = () => { if (!placeQ) { placeQ = true; beforePaint(() => { placeQ = false; place(); }); } };   // ฟอนต์ทยอยโหลด → วัดครั้งเดียวต่อเฟรม
-    function select(i, focus, batched) {
-      cur = i;
-      tabs.forEach((t, j) => {
-        t.setAttribute("aria-selected", String(j === i));
-        t.tabIndex = j === i ? 0 : -1;
-        panels[j].hidden = j !== i;
-      });
-      if (batched) placeSoon(); else place();            // ครั้งแรกตอนเปิดหน้า: วัดในคิวก่อนวาดเฟรมแรก (ไม่ใช่กลางสคริปต์)
-      if (focus) tabs[i].focus();
-      if (panels[i].id === "panel-about") animateStats();
-    }
-    tabs.forEach((t, i) => {
-      t.addEventListener("click", () => select(i));
-      t.addEventListener("keydown", (e) => {
-        const n = tabs.length;
-        if (e.key === "ArrowRight") { e.preventDefault(); select((i + 1) % n, true); }
-        else if (e.key === "ArrowLeft") { e.preventDefault(); select((i - 1 + n) % n, true); }
-        else if (e.key === "Home") { e.preventDefault(); select(0, true); }
-        else if (e.key === "End") { e.preventDefault(); select(n - 1, true); }
-      });
-    });
-    select(0, false, true);
-    addEventListener("resize", place);
-    document.fonts && document.fonts.ready.then(placeSoon);
-    return { current: () => panels[cur], place };
-  }
-
-  function setupClock() {
-    const out = $("#metaTime span:last-child");
-    const opts = { hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short" };
-    let fmt;
-    try { fmt = new Intl.DateTimeFormat("en-GB", { ...opts, timeZone: P.timezone || undefined }); }
-    catch { fmt = new Intl.DateTimeFormat("en-GB", opts); }
-    let prev = "";
-    const draw = () => {
-      const parts = fmt.formatToParts(new Date());
-      const g = (t) => (parts.find((p) => p.type === t) || {}).value || "";
-      const key = g("hour") + g("minute");
-      if (key === prev) return;
-      prev = key;
-      out.replaceChildren(g("hour"), el("i", { class: "colon", text: ":" }), g("minute") + " ", el("span", { class: "tz", text: g("timeZoneName") }));
-    };
-    draw();
-    loop(draw, 1000, draw);          // หยุดตอนแท็บซ่อน แล้ววาดใหม่ทันทีที่กลับมา
-  }
-
-  function setupViews(node) {
-    const base = P.views?.base ?? 0;
-    let n = +store.get("bio.views") || 0;
-    try {
-      if (!sessionStorage.getItem("bio.counted")) { n++; store.set("bio.views", n); sessionStorage.setItem("bio.counted", "1"); }
-    } catch { n = Math.max(n, 1); }
-    return () => countUp(node, base + Math.max(n, 1), 1400);
-  }
-
-  /* ชื่อแท็บพิมพ์ดีดแบบ gun.lol: เล่นไม่กี่รอบแล้วหยุดที่ชื่อเฉยๆ (ไม่แก้ document.title ตลอดไป)
-     — หยุดตอนแท็บซ่อน, เล่นอีก 1 รอบทุกครั้งที่กลับมา, ไม่เล่นถ้า reduced motion หรือ titleAnimation: false */
-  function setupTitleAnimation() {
-    if (!P.titleAnimation) return;
-    const full = Array.from("@" + handleOf());
-    if (full.length < 2) return;
-    const frames = [];
-    for (let i = 1; i <= full.length; i++) frames.push(full.slice(0, i).join(""));
-    for (let i = 0; i < 10; i++) frames.push(full.join(""));
-    for (let i = full.length - 1; i >= 1; i--) frames.push(full.slice(0, i).join(""));
-    const STEP = 220, rest = () => { document.title = ownerName(); };
-    let run = 0;
-    function play(cycles) {
-      const id = ++run, total = frames.length * cycles;
-      let k = 0;
-      (function tick() {
-        if (id !== run) return;
-        if (reduced || k >= total) { rest(); return; }
-        document.title = frames[k++ % frames.length] + "​";
-        later(tick, STEP);
-      })();
-    }
-    play(3);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) play(1); });
-    reducedListeners.push(() => { if (reduced) { run++; rest(); } else play(1); });
-  }
-
-  /* ---------------------------------------------------------
-     Badge: decorative barcode, name fitting, lanyard physics
-     --------------------------------------------------------- */
-  // fake (non-scannable) barcode made from the handle's characters — คืนค่าเป็นโหนด <rect>
-  function barcodeBars(str) {
-    const widths = [2, 1, 1, 2, 1, 3];                       // start guard
-    for (const ch of Array.from(String(str).toUpperCase())) {
-      const c = ch.codePointAt(0);
-      for (let i = 0; i < 6; i++) widths.push(1 + ((c >> i) & 1) + (i % 3 === 0 ? 1 : 0));
-    }
-    widths.push(3, 1, 1, 2, 1, 2);                           // stop guard
-    const total = widths.reduce((a, b) => a + b, 0);
-    let x = 0;
-    const out = [];
-    widths.forEach((w, i) => {
-      const wd = (w * 200) / total;
-      if (i % 2 === 0) {
-        const r = document.createElementNS(SVGNS, "rect");
-        r.setAttribute("x", x.toFixed(2)); r.setAttribute("y", "0"); r.setAttribute("width", wd.toFixed(2)); r.setAttribute("height", "10");
-        out.push(r);
-      }
-      x += wd;
-    });
-    return out;
-  }
-
-  /* ชื่อยาว: ลดขนาดจนพอดี 1 บรรทัด (ขั้นต่ำ 28px) → ไม่พอก็ตัดเป็น 2 บรรทัดแล้วลดต่อ (ขั้นต่ำ 14px)
-     → สุดท้ายค่อยตัดด้วย … (line-clamp) เรียกซ้ำตอนฟอนต์โหลดเสร็จและตอนปรับขนาดหน้าต่าง */
-  function fitName() {
-    const text = $("#name"), box = text.closest(".name");
-    box.style.fontSize = ""; text.removeAttribute("data-wrap");
-    const base = parseFloat(getComputedStyle(box).fontSize);
-    const over = () => text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 1;
-    const set = (px) => { box.style.fontSize = px + "px"; };
-    let size = base;
-    while (over() && size > 28) { size = Math.max(28, size - 2); set(size); }
-    if (!over()) return;
-    text.setAttribute("data-wrap", "");
-    size = Math.min(base, 40); set(size);
-    while (over() && size > 14) { size = Math.max(14, size - 2); set(size); }
-  }
-
-  /* The badge hangs from the lanyard: one angle (degrees) with a damped spring.
-     Drag / flick rotates it, release springs back; reduced motion = no swing. */
-  const badge = (() => {
-    const hang = $("#hang"), pend = $("#pendulum"), swing = $("#swing"), card = $("#flipper");   // ลาก/แตะได้ทั้งสองด้านของบัตร
-    const MAX = 18, K = 38, C = 2.6;
-    let a = 0, w = 0, drag = null, running = false, last = 0;
-
-    const apply = () => {
-      pend.style.transform = `rotate(${(a * 0.3).toFixed(3)}deg)`;
-      swing.style.transform = `rotate(${(a * 0.7).toFixed(3)}deg)`;
-      hang.dataset.angle = a.toFixed(2);
-    };
-    function frame(now) {
-      if (document.hidden || reduced) { running = false; return; }      // resumes via visibilitychange
-      const dt = Math.min((now - last) / 1000, 0.033); last = now;
-      if (!drag) {
-        w += (-K * a - C * w) * dt;
-        a += w * dt;
-        if (Math.abs(a) > MAX) { a = Math.sign(a) * MAX; w *= -0.3; }
-        if (Math.abs(a) < 0.02 && Math.abs(w) < 0.25) { a = 0; w = 0; apply(); running = false; return; }
-      }
-      apply();
-      requestAnimationFrame(frame);
-    }
-    function wake() {
-      if (running) return;
-      running = true; last = performance.now();
-      requestAnimationFrame(frame);
-    }
-    const kick = (v) => { if (reduced) return; w = clamp(w + v, -420, 420); wake(); };
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && (a || w || drag)) wake(); });
-    // ผู้ใช้เปิด reduced motion ระหว่างใช้งาน: ปล่อยบัตรให้นิ่งทันที
-    reducedListeners.push(() => {
-      if (!reduced) return;
-      drag = null; a = 0; w = 0;
-      pend.style.transform = ""; swing.style.transform = ""; delete hang.dataset.angle;
-    });
-
-    // angle of the pointer around the lanyard anchor (positive = clockwise on screen)
-    const angleAt = (e) => {
-      const r = hang.getBoundingClientRect();
-      return (-Math.atan2(e.clientX - (r.left + r.width / 2), e.clientY - r.top) * 180) / Math.PI;
-    };
-    card.addEventListener("pointerdown", (e) => {
-      if (reduced || e.button > 0 || (e.target.closest && e.target.closest("a, button, input, select, textarea, [role=tab]"))) return;
-      drag = { id: e.pointerId, a0: a, p0: angleAt(e), x: e.clientX, y: e.clientY, moved: 0, t: performance.now(), prev: a };
-      try { card.setPointerCapture(e.pointerId); } catch { /* ignore */ }
-      w = 0; wake();
-    });
-    card.addEventListener("pointermove", (e) => {
-      if (drag && e.pointerId === drag.id) {
-        drag.moved = Math.max(drag.moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
-        const now = performance.now(), dt = Math.max((now - drag.t) / 1000, 0.001);
-        a = clamp(drag.a0 + angleAt(e) - drag.p0, -MAX, MAX);
-        w = w * 0.5 + ((a - drag.prev) / dt) * 0.5;
-        drag.prev = a; drag.t = now;
-      } else if (!drag && fine && e.pointerType !== "touch") {
-        kick(clamp(e.movementX || 0, -30, 30) * 1.1);          // brush past it and it sways
-      }
-    });
-    const release = (e) => {
-      if (!drag || e.pointerId !== drag.id) return;
-      const tap = e.type === "pointerup" && drag.moved < 5;   // pointercancel (เบราว์เซอร์รับไปเลื่อนหน้า) ไม่นับเป็นการแตะ
-      const r = card.getBoundingClientRect();
-      drag = null;
-      w = tap ? (e.clientX > r.left + r.width / 2 ? 160 : -160) : clamp(w, -420, 420);
-      wake();
-    };
-    card.addEventListener("pointerup", release);
-    card.addEventListener("pointercancel", release);
-    card.addEventListener("lostpointercapture", release);
-    return { kick };
-  })();
-
-  /* ---------------------------------------------------------
-     ด้านหลังบัตร: พลิกบัตร · QR ของหน้านี้ · บันทึกรายชื่อ (vCard)
-     --------------------------------------------------------- */
   // URL ที่ QR ชี้ไป: config.siteUrl (ถ้าเป็น http/https) ไม่งั้นหน้านี้เอง (ตัด #hash และ ?query)
   const siteUrl = () => {
     const u = String(P.siteUrl || "").trim();
@@ -835,7 +728,7 @@
   };
 
   /* QR จริงจาก vendor/qrcode-generator.js (MIT) — โหลดตอนจำเป็นเท่านั้น (ประหยัด ~56 KB ตอนเปิดหน้า):
-     prefetch ตอนเบราว์เซอร์ว่างหลังเข้าหน้า + โหลดทันทีที่พลิกบัตรครั้งแรก; โหลดไม่ได้ = โชว์ URL เป็นตัวอักษรแทน (ไม่พังเลย์เอาต์)
+     prefetch ตอนเบราว์เซอร์ว่างหลังเข้าหน้า + โหลดทันทีที่เปิด sheet แชร์ครั้งแรก; โหลดไม่ได้ = โชว์ URL เป็นตัวอักษรแทน (ไม่พังเลย์เอาต์)
      วาดเป็นโหนด <rect> (รวมโมดูลมืดที่ติดกันในแถวเดียวเป็นแท่งเดียว) */
   const QR_SRC = "vendor/qrcode-generator.js";
   let qrDone = false, qrTries = 0, qrWait = null, qrLast = 0;
@@ -906,16 +799,6 @@
   // URL ที่โชว์ใต้ QR: ตัด protocol และ index.html ท้ายสุด (ตัวเต็มอยู่ใน title และ aria-label ของ QR)
   const shortUrl = (u) => u.replace(/^https?:\/\//i, "").replace(/index\.html$/i, "");
 
-  function renderBack() {
-    const url = siteUrl(), cap = $("#qrCap");
-    $("#retName").textContent = "@" + handleOf();
-    $("#sigInk").textContent = ownerName();
-    $("#fine").replaceChildren(...["fine1", "fine2", "fine3"].map((k) => el("li", { text: t(k) })));
-    $("#qr").setAttribute("aria-label", t("qr") + ": " + url);
-    cap.textContent = shortUrl(url);
-    cap.title = url;
-  }
-
   /* vCard 3.0: ชื่อ, ชื่อเล่น (= handle), ตำแหน่ง, อีเมล/โทรจากลิงก์ mailto:/tel:, URL ของหน้านี้, โซเชียลทุกอันที่เป็น http(s) เป็นฟิลด์ URL พร้อมป้ายชื่อ
      — บรรทัดจบด้วย CRLF และพับบรรทัดที่ 75 ไบต์ตามมาตรฐาน */
   function buildVcard() {
@@ -967,44 +850,134 @@
     toast(t("saved"));
   }
 
-  /* พลิกบัตร: .flipper หมุน rotateY 180° (CSS transition; reduced motion = สลับทันที) — ด้านที่ไม่เห็นเป็น inert + aria-hidden + visibility:hidden
-     (ชั้นสุดท้ายใช้ได้แม้เบราว์เซอร์ไม่รู้จัก inert) จึงไม่เป็น tab stop และ screen reader ไม่อ่าน; ฟิสิกส์แกว่ง/ลากยังทำงานทั้งสองด้าน */
-  const flip = (() => {
-    const fl = $("#flipper"), front = $("#badge"), back = $("#badgeBack"), bF = $("#flipFront"), bB = $("#flipBack");
-    let flipped = false, dir = 1;
-    const face = (node, show) => {
-      node.classList.toggle("face-off", !show);
-      if (show) { node.removeAttribute("inert"); node.removeAttribute("aria-hidden"); }
-      else { node.setAttribute("inert", ""); node.setAttribute("aria-hidden", "true"); }
-    };
-    function set(on) {
-      if (on === flipped) return;
-      flipped = on;
-      const hidden = on ? front : back, shown = on ? back : front;
-      const hadFocus = hidden.contains(document.activeElement);
-      fl.classList.toggle("flipped", on);
-      face(hidden, false); face(shown, true);
-      if (on) ensureQr();
-      if (hadFocus) (on ? bB : bF).focus({ preventScroll: true });     // โฟกัสไม่หลุดหายไปกับด้านที่ซ่อน
-      dir = -dir; badge.kick(dir * 70);                                // บัตรแกว่งเล็กน้อยตอนพลิก
+  // sheet แชร์: ชื่อใต้ QR (aria-label เต็ม) + URL ย่อใต้ภาพ (ตัวเต็มอยู่ใน title)
+  function renderShare() {
+    const url = siteUrl(), cap = $("#qrCap");
+    $("#qr").setAttribute("aria-label", t("qr") + ": " + url);
+    cap.textContent = shortUrl(url);
+    cap.title = url;
+  }
+
+  /* ---------------------------------------------------------
+     Sheets: แผ่นเลื่อนขึ้นจากล่าง (≥ 900px = แผ่นกลางจอแบบ iPad)
+     กั้นโฟกัส (Tab วน + แอปด้านหลัง inert), Esc / ปุ่มปิด / แตะฉากหลัง / ลากลงเพื่อปิด, คืนโฟกัสให้ปุ่มที่เปิด
+     --------------------------------------------------------- */
+  const HAS_INERT = "inert" in HTMLElement.prototype;
+  // inert (เบราว์เซอร์ที่ไม่รู้จัก เช่น Safari < 15.5: aria-hidden + visibility:hidden แทน — โฟกัส/screen reader เข้าไม่ถึงเช่นกัน)
+  function setInert(nodes, on) {
+    nodes.forEach((n) => {
+      if (!n) return;
+      if (on) n.setAttribute("inert", ""); else n.removeAttribute("inert");
+      if (HAS_INERT) return;
+      if (on) { n.setAttribute("aria-hidden", "true"); n.style.visibility = "hidden"; }
+      else { n.removeAttribute("aria-hidden"); n.style.visibility = ""; }
+    });
+  }
+
+  const sheets = (() => {
+    const layer = $("#sheetLayer"), dim = $("#sheetDim"), app = $("#app");
+    const mqBottom = matchMedia("(max-width: 899px)");
+    const hooks = { shareSheet: () => { renderShare(); ensureQr(); } };
+    let cur = null, opener = null;
+
+    const focusables = (sheet) => $$(FOCUSABLE, sheet).filter((n) => !n.disabled && !n.closest("[hidden]") && n.getClientRects().length);
+    function open(id, from) {
+      if (cur) return;
+      const sheet = document.getElementById(id);
+      if (!sheet) return;
+      cur = sheet; opener = from || document.activeElement;
+      layer.hidden = false; sheet.hidden = false;
+      setInert([app], true);
+      if (hooks[id]) hooks[id]();
+      void sheet.offsetWidth;                                // ให้เบราว์เซอร์รู้ตำแหน่งเริ่มต้นก่อนเริ่ม transition
+      requestAnimationFrame(() => { if (cur === sheet) { layer.classList.add("open"); sheet.classList.add("open"); } });
+      const first = $("[data-close]", sheet);
+      if (first) first.focus({ preventScroll: true });
     }
-    const toggle = () => set(!flipped);
-    bF.addEventListener("click", toggle);
-    bB.addEventListener("click", toggle);
-    $("#saveBtn").addEventListener("click", saveContact);
-    return { toggle, set, isFlipped: () => flipped };
+    function close(restore = true) {
+      if (!cur) return;
+      const sheet = cur; cur = null;
+      layer.classList.remove("open"); sheet.classList.remove("open", "dragging");
+      sheet.style.transform = ""; dim.style.opacity = "";
+      setInert([app], false);
+      setTimeout(() => { if (cur === sheet) return; sheet.hidden = true; if (!cur) layer.hidden = true; }, reduced ? 30 : 520);
+      if (restore && opener && opener.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
+    }
+    layer.addEventListener("click", (e) => { if (e.target === dim || e.target.closest("[data-close]")) close(); });
+    document.addEventListener("keydown", (e) => {
+      if (!cur) return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+      if (e.key !== "Tab") return;
+      const f = focusables(cur);
+      if (!f.length) return;
+      const a = document.activeElement, first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (a === first || !cur.contains(a))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (a === last || !cur.contains(a))) { e.preventDefault(); first.focus(); }
+    }, true);
+
+    /* ลากลงเพื่อปิด: ลากที่แถบหัว/ที่จับ (pointer) หรือลากเนื้อหาลงเมื่อเลื่อนอยู่บนสุด (touch) — เกิน 120px หรือปัดเร็ว = ปิด ไม่งั้นเด้งกลับ */
+    let drag = null;
+    const dragStart = (sheet, y) => { drag = { sheet, y0: y, y: y, t: performance.now(), dy: 0, v: 0 }; sheet.classList.add("dragging"); };
+    const dragMove = (y) => {
+      const now = performance.now(), dy = Math.max(0, y - drag.y0);
+      drag.v = (dy - drag.dy) / Math.max(1, now - drag.t); drag.dy = dy; drag.t = now;
+      drag.sheet.style.transform = `translateY(${dy}px)`;
+      dim.style.opacity = String(Math.max(0, 1 - dy / Math.max(1, drag.sheet.offsetHeight)));
+    };
+    const dragEnd = () => {
+      const d = drag; drag = null;
+      if (!d) return;
+      d.sheet.classList.remove("dragging");
+      if (d.dy > 120 || d.v > 0.6) close();
+      else { d.sheet.style.transform = ""; dim.style.opacity = ""; }
+    };
+    $$(".sheet-top").forEach((top) => {
+      top.addEventListener("pointerdown", (e) => {
+        if (!cur || !mqBottom.matches || e.button > 0 || e.target.closest("button")) return;
+        dragStart(cur, e.clientY);
+        try { top.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      });
+      top.addEventListener("pointermove", (e) => { if (drag) dragMove(e.clientY); });
+      top.addEventListener("pointerup", dragEnd);
+      top.addEventListener("pointercancel", dragEnd);
+    });
+    $$(".sheet-body").forEach((body) => {
+      let y0 = 0, active = false;
+      body.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; active = false; }, { passive: true });
+      body.addEventListener("touchmove", (e) => {
+        if (!cur || !mqBottom.matches) return;
+        const y = e.touches[0].clientY;
+        if (!active && body.scrollTop <= 0 && y - y0 > 6) { active = true; dragStart(cur, y0); }
+        if (active) { if (e.cancelable) e.preventDefault(); dragMove(y); }
+      }, { passive: false });
+      body.addEventListener("touchend", () => { if (active) { active = false; dragEnd(); } });
+      body.addEventListener("touchcancel", () => { if (active) { active = false; dragEnd(); } });
+    });
+    return { open, close, isOpen: () => !!cur, current: () => cur };
   })();
+
+  function setupShare() {
+    const nat = $("#shareNative");
+    if (!navigator.share) nat.parentElement.remove();                       // ไม่มี Web Share API (เดสก์ท็อปส่วนใหญ่): ไม่แสดงแถวนี้
+    else nat.addEventListener("click", async () => {
+      try { await navigator.share({ title: ownerName(), url: siteUrl() }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; /* otherwise fall back to copy */ }
+      toast((await copyText(siteUrl())) ? t("copied") : t("copyFail"));
+    });
+    markFirst($("#shareList"));
+    $("#copyBtn").addEventListener("click", async () => toast((await copyText(siteUrl())) ? t("copied") : t("copyFail")));
+    $("#saveBtn").addEventListener("click", saveContact);
+  }
 
   /* ---------------------------------------------------------
      ภาษา: applyI18n (ข้อความ UI ใน HTML) + setLang (วาดเนื้อหาใหม่ทั้งหมด)
      --------------------------------------------------------- */
   function applyI18n() {
-    $$("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); if (n.hasAttribute("data-i18n-lang")) n.lang = lang; });
+    $$("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
     $$("[data-i18n-aria]").forEach((n) => n.setAttribute("aria-label", t(n.dataset.i18nAria)));
-    $$("[data-i18n-tip]").forEach((n) => n.setAttribute("data-tip", t(n.dataset.i18nTip)));
-    const lb = $("#langBtn");
-    lb.setAttribute("aria-label", t("langBtn"));
-    lb.lang = lang; lb.dataset.lang = lang;
+    const lb = $("#langBtn");                                       // ชื่อที่เข้าถึงได้มาจากเนื้อหา: "ไทย EN" ที่เห็น + ส่วนต่อที่ซ่อน (": switch to Thai")
+    $("#langSr").textContent = t("langSr"); $("#langSr").lang = lang;
+    lb.dataset.lang = lang;
   }
   function setLang(l, persist) {
     lang = l === "en" ? "en" : "th";
@@ -1012,18 +985,14 @@
     if (persist) store.set("bio.lang", lang);                         // บันทึกเฉพาะตอนผู้ใช้กดเลือกเอง
     applyI18n();
     renderContent();
-    renderBack();
+    renderShare();
     labelThemes();
     player.relabel();
     presence && presence.relabel();
-    fitName();
     tabsCtl && tabsCtl.place();
     if (entered && !OG) startBio();
   }
 
-  /* ---------------------------------------------------------
-     Audio: procedural lo-fi (no files) or your own track
-     --------------------------------------------------------- */
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   // [bass root, pad voicing, pluck pool]
@@ -1065,7 +1034,7 @@
       bellP: 0.12, bassAlt: 0.7, beat: 1.1, snare: true, arp: 1, trim: 1 },
   ];
 
-  const SYNTH_STAGES = 5;                                // ไม่ใช้ static class field: Safari 14.0 แยกวิเคราะห์ไม่ได้ ทั้งสคริปต์จะพัง
+  const SYNTH_STAGES = 8;                                // ไม่ใช้ static class field: Safari 14.0 แยกวิเคราะห์ไม่ได้ ทั้งสคริปต์จะพัง
   class Synth {
     constructor(o) { this.level = o.volume ?? 0.35; this.beat = o.beat !== false; this.playing = false; this.ctx = null; this.analyser = null; this.ti = 0; this.T = TRACKS[0]; this.stage = 0; }
 
@@ -1074,12 +1043,16 @@
     ready() { return this.stage >= SYNTH_STAGES; }
     init() { while (!this.ready()) { this.build(this.stage); this.stage++; } }
     async warm() { while (!this.ready()) { this.build(this.stage); this.stage++; await nextTask(); } }
+    // 8 ขั้น เล็กลงเพื่อไม่ให้ขั้นใดยาวเป็น long task บนมือถือ (impulse ซ้าย/ขวา · นอยส์ · เสียงแผ่น · ฝน แยกกัน)
     build(n) {
       if (n === 0) return this.buildGraph();
-      if (n === 1) { this.ir = this.impulse(2.8, 2.6); return; }
-      if (n === 2) { this.verb.buffer = this.ir; this.ir = null; return; }       // ตั้ง buffer ให้ ConvolverNode (หนักในตัวเอง) แยกจากการสร้างข้อมูล
-      if (n === 3) { this.noise = this.noiseBuf(2); this.vinyl(); return; }
-      this.rainLayer(); this.tb = null; this.applyTrack(true);
+      if (n === 1) { const sr = this.ctx.sampleRate; this.ir = this.ctx.createBuffer(2, Math.floor(sr * 2.8), sr); this.fillIr(0, 2.6); return; }
+      if (n === 2) { this.fillIr(1, 2.6); return; }
+      if (n === 3) { this.verb.buffer = this.ir; this.ir = null; return; }       // ตั้ง buffer ให้ ConvolverNode (หนักในตัวเอง) แยกจากการสร้างข้อมูล
+      if (n === 4) { this.noise = this.noiseBuf(2); return; }
+      if (n === 5) { this.vinyl(); return; }
+      if (n === 6) { this.rainLayer(); return; }
+      this.tb = null; this.applyTrack(true);
     }
     buildGraph() {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -1129,13 +1102,9 @@
       this.n = 0; this.lastPluck = 0; this.mel = 2;
     }
 
-    impulse(sec, decay) {
-      const ctx = this.ctx, len = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) {
-        const d = buf.getChannelData(c);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-      }
-      return buf;
+    fillIr(c, decay) {                                      // เสียงสะท้อน (reverb impulse) ทีละช่อง
+      const d = this.ir.getChannelData(c), len = d.length;
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
     }
     noiseBuf(sec) {
       const ctx = this.ctx, len = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
@@ -1375,12 +1344,12 @@
   /* ---------------------------------------------------------
      Player UI + Media Session
      playlist: เพลงสังเคราะห์ 3 เพลง (ค่าเริ่มต้น) | music.src = ไฟล์เดียว | music.tracks = [{ title, artist, src }]
+     UI: มินิเพลเยอร์ (แถบกระจกเหนือแท็บ) · วิดเจ็ต Now playing (แท็บ About) · sheet Now Playing (ควบคุมครบ + เสียง + รายการเพลง) — ใช้สถานะชุดเดียวกัน
      --------------------------------------------------------- */
   const player = (() => {
     const M = P.music || {};
-    const box = $("#player"), btn = $("#playBtn"), vol = $("#vol"), volIcon = $("#volIcon");
-    const prevBtn = $("#prevBtn"), nextBtn = $("#nextBtn"), mini = $("#plMini"), collapseBtn = $("#plCollapse");
-    const vu = $("#vu"), vctx = vu.getContext("2d");
+    const vol = $("#vol"), volIcon = $("#volIcon");
+    const PLAY_IDS = ["miniPlay", "wPlay", "playBtn"];
 
     const synthList = () => TRACKS.map((T, i) => ({
       kind: "synth", ti: i,
@@ -1405,10 +1374,9 @@
       return e;
     }
     let engine = engineOf(0);
-    let lastVol = startVol, bins = null, needle = 0.05, needleV = 0, vuRaf = 0, vuShown = true, vuCheck = true;
-    const vw = 60, vh = 34;
+    let lastVol = startVol;
 
-    // ---- Media Session: หน้าจอล็อก/ศูนย์ควบคุมของมือถือ (artwork = ไอคอนบัตร) ----
+    // ---- Media Session: หน้าจอล็อก/ศูนย์ควบคุมของมือถือ (artwork = ไอคอนแอป) ----
     const ms = "mediaSession" in navigator ? navigator.mediaSession : null;
     const abs = (u) => new URL(u, location.href).href;
     let keep = null;                  // <audio> เงียบๆ: Chrome มือถือแสดงตัวควบคุมล็อกสกรีนเมื่อมี media element เล่นอยู่ (Web Audio ล้วนไม่พอ)
@@ -1442,46 +1410,51 @@
       set("nexttrack", many ? () => go(1) : null);
     }
 
-    function sizeVU() {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      vu.width = vw * dpr; vu.height = vh * dpr;
-      vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      wakeVU();
+    function renderUpNext() {
+      $("#upNextSec").hidden = list.length < 2;
+      $("#upNext").replaceChildren(...list.map((it, i) => {
+        const on = i === idx, artist = itemArtist(it);
+        const b = el("button", { class: "row up-row", type: "button", "aria-current": on ? "true" : null },
+          el("span", { class: "tile t-" + ["indigo", "teal", "orange", "pink"][i % 4] }, icon("music")),
+          el("span", { class: "row-t" }, el("b", { text: itemTitle(it) }), artist ? el("span", { class: "row-s", text: artist }) : ""),
+          on ? el("span", { class: "row-end" }, icon("volume")) : "");
+        b.addEventListener("click", () => go(i - idx));
+        return el("li", {}, b);
+      }));
     }
     function labels() {
       const it = list[idx], title = itemTitle(it), artist = itemArtist(it);
-      const tt = $("#trackTitle"), ta = $("#trackArtist");
-      tt.textContent = title; ta.textContent = artist;
-      tt.lang = langOf(title); ta.lang = langOf(artist);
-      prevBtn.hidden = nextBtn.hidden = list.length < 2;
+      for (const [a, b] of [["trackTitle", "trackArtist"], ["miniTitle", "miniArtist"], ["wTitle", "wArtist"]]) {
+        const A = $("#" + a), B = $("#" + b);
+        A.textContent = title; B.textContent = artist;
+        A.lang = langOf(title); B.lang = langOf(artist);
+      }
+      root.dataset.track = it.kind === "synth" ? TRACKS[it.ti].key : "file";     // สีปกติของอาร์ตเวิร์ก
+      $("#prevBtn").hidden = $("#nextBtn").hidden = $("#miniNext").hidden = list.length < 2;
+      renderUpNext();
     }
-    function miniLabel() {
-      mini.setAttribute("aria-label", t("openPlayer") + " — " + (engine.playing ? t("statePlaying") : t("statePaused")));
+    function setPlayIcons() {
+      const playing = !!engine.playing;
+      PLAY_IDS.forEach((id) => { const b = $("#" + id); b.replaceChildren(icon(playing ? "pause" : "play")); b.setAttribute("aria-label", playing ? t("pause") : t("play")); });
     }
     function relabel() {
-      labels(); miniLabel(); msSync();
-      btn.setAttribute("aria-label", engine.playing ? t("pause") : t("play"));
+      labels(); msSync(); setPlayIcons();
       volIcon.setAttribute("aria-label", +vol.value === 0 ? t("unmute") : t("mute"));
     }
     function paint() {
-      btn.replaceChildren(icon(engine.playing ? "pause" : "play"));
-      btn.setAttribute("aria-label", engine.playing ? t("pause") : t("play"));
-      box.classList.toggle("playing", !!engine.playing);
-      miniLabel();
-      $("#miniState").replaceChildren(icon(engine.playing ? "pause" : "play"));
+      setPlayIcons();
+      root.classList.toggle("is-playing", !!engine.playing);
       if (ms) { try { ms.playbackState = engine.playing ? "playing" : "paused"; } catch { /* ignore */ } }
       if (engine instanceof Synth) {
         if (engine.playing) { keep = keep || silentAudio(); keep.play().catch(() => {}); }   // สร้างตอนเล่นจริงเท่านั้น (ไม่สร้าง Blob/Audio ตอนเปิดหน้า)
         else if (keep) keep.pause();
       } else if (keep) keep.pause();
-      wakeVU();
     }
     // ไฟล์เพลงใช้ไม่ได้ (หาไม่เจอ / ถอดรหัสไม่ได้) → แจ้งแล้วใช้เพลงที่สร้างสดแทน (3 เพลงสังเคราะห์)
     async function useSynth() {
       files.forEach((e) => e.pause());
       list = synthList(); idx = 0; synth = null; files.clear();
       engine = engineOf(0);
-      bins = null;
       toast(t("noFile"));
       labels(); msSync();
       await engine.start();
@@ -1498,7 +1471,8 @@
       paint();
     }
     // #enter: เตรียมเอนจินสังเคราะห์แบบคืนเธรดเป็นระยะ แล้วค่อยขอเล่น — ข้ามถ้าระหว่างนั้นผู้ใช้กดเล่น/หยุดเอง (ไม่งั้น toggle จะหยุดเพลงที่เพิ่งกดเล่น)
-    const autoPlay = async () => { const n = toggles; if (engine.warm) await engine.warm(); if (toggles === n && !engine.playing) await toggle(); };
+    // since = จำนวนการกดตอนเข้าหน้า (enter): ถ้าผู้ใช้กดเล่น/หยุดเองหลังจากนั้นไม่ว่าเมื่อไร (ก่อนหรือระหว่างเตรียมเอนจิน) → ไม่เล่นอัตโนมัติ
+    const autoPlay = async (since = toggles) => { if (engine.warm) await engine.warm(); if (toggles === since && !engine.playing) await toggle(); };
     const play = async () => { if (!engine.playing) await toggle(); };
     const pausePlayback = async () => { if (engine.playing) await toggle(); };
 
@@ -1508,7 +1482,7 @@
       const was = engine.playing;
       idx = (idx + d + list.length) % list.length;
       const it = list[idx], next = engineOf(idx);
-      if (next !== engine) { if (was) engine.pause(); engine = next; bins = null; }
+      if (next !== engine) { if (was) engine.pause(); engine = next; }
       engine.setVolume(+vol.value);
       if (it.kind === "synth") engine.setTrack(it.ti);
       labels();
@@ -1527,91 +1501,25 @@
       volIcon.setAttribute("aria-label", v === 0 ? t("unmute") : t("mute"));
       engine.setVolume(v);
     }
-    btn.addEventListener("click", toggle);
-    prevBtn.addEventListener("click", () => go(-1));
-    nextBtn.addEventListener("click", () => go(1));
+    PLAY_IDS.forEach((id) => $("#" + id).addEventListener("click", toggle));
+    $("#prevBtn").addEventListener("click", () => go(-1));
+    $("#nextBtn").addEventListener("click", () => go(1));
+    $("#miniNext").addEventListener("click", () => go(1));
+    $("#plOpen").addEventListener("click", (e) => sheets.open("npSheet", e.currentTarget));
+    $("#wOpen").addEventListener("click", (e) => sheets.open("npSheet", e.currentTarget));
     vol.addEventListener("input", () => { if (+vol.value > 0) lastVol = +vol.value; setVol(+vol.value); });
     volIcon.addEventListener("click", () => setVol(+vol.value > 0 ? 0 : lastVol || 0.35));
-
-    /* จอเตี้ยบนโทรศัพท์ (กว้าง < 760 และสูง ≤ 700): เริ่มแบบย่อเป็นปุ่มกลม แตะเพื่อขยายเป็นแถบ — CSS แสดงปุ่ม/แถบตามคลาส .collapsed เฉพาะใน media query นี้ */
-    const mqCompact = matchMedia("(max-width: 759px) and (max-height: 700px)");
-    let collapsed = false;
-    function setCollapsed(c, focus) {
-      collapsed = c;
-      box.classList.toggle("collapsed", c);
-      mini.setAttribute("aria-expanded", String(!c));
-      if (!c) wakeVU();
-      if (focus) (c ? mini : btn).focus({ preventScroll: true });
-    }
-    mini.addEventListener("click", () => setCollapsed(false, true));
-    collapseBtn.addEventListener("click", () => setCollapsed(true, true));
-    /* เบราว์เซอร์อาจคำนวณสไตล์ใหม่ (ปุ่มที่โฟกัสถูกซ่อน → โฟกัสหลุดไป body) ก่อนที่ event change ของ matchMedia จะทำงาน:
-       จึงจำไว้ว่าโฟกัสในเครื่องเล่นหลุดเพราะถูกซ่อน (ไม่ใช่ผู้ใช้กดที่อื่น) แล้วใช้ตอน onCompact */
-    let focusHidden = false;
-    document.addEventListener("focusin", () => { focusHidden = false; });
-    box.addEventListener("focusout", (e) => { focusHidden = !e.relatedTarget && !e.target.getClientRects().length; });
-    const onCompact = (e) => { const had = focusHidden || box.contains(document.activeElement); focusHidden = false; setCollapsed(e.matches, had); };   // โฟกัสอยู่ในเครื่องเล่น → ย้ายไปปุ่มที่ยังมองเห็น (ไม่หลุดไป body ตอนปุ่มเดิมถูกซ่อน)
-    if (mqCompact.addEventListener) mqCompact.addEventListener("change", onCompact); else mqCompact.addListener(onCompact);
-    setCollapsed(mqCompact.matches);
 
     setVol(startVol);
     labels();
     paint();
     msSync();
-
-    /* The needle only animates while there is something to move: playing, or still settling
-       to rest after pause. Then the rAF loop stops (also while the tab is hidden / VU not shown). */
-    function wakeVU() {
-      vuCheck = true;                                          // เช็กว่าเห็นอยู่ไหมตอนเริ่มเฟรม (ไม่อ่าน offsetParent กลางสคริปต์ → ไม่บังคับเลย์เอาต์)
-      if (!vuRaf && !document.hidden) vuRaf = requestAnimationFrame(drawVU);
-    }
-    document.addEventListener("visibilitychange", wakeVU);
-
-    function drawVU(now) {
-      vuRaf = 0;
-      if (vuCheck) { vuShown = vu.offsetParent !== null; vuCheck = false; }
-      if (document.hidden || !vuShown) return;
-      // target needle position 0..1 — analyser energy; no analyser = gentle wobble; paused = rest
-      let k;
-      if (engine.playing && engine.analyser) {
-        bins = bins || new Uint8Array(engine.analyser.frequencyBinCount);
-        engine.analyser.getByteFrequencyData(bins);
-        let sum = 0;
-        for (let i = 1; i < 14; i++) sum += bins[i];
-        k = clamp(Math.pow(sum / 13 / 255, 0.9) * 2.1, 0, 1);
-      } else if (engine.playing) k = 0.42 + 0.22 * Math.sin(now / 260) * Math.sin(now / 910);
-      else k = 0.05;
-      needleV = (needleV + (k - needle) * 0.12) * 0.78;       // spring with a little overshoot
-      needle = clamp(needle + needleV, -0.04, 1.06);
-      const rest = !engine.playing && Math.abs(k - needle) < 0.003 && Math.abs(needleV) < 0.0015;
-      if (rest) { needle = k; needleV = 0; } else vuRaf = requestAnimationFrame(drawVU);
-
-      const ink = "#1c1a17", red = "#c8211b", px = vw / 2, py = vh + 1, R = 27;
-      vctx.clearRect(0, 0, vw, vh);
-      vctx.fillStyle = "#e8dfc9";
-      vctx.fillRect(0, 0, vw, vh);
-      vctx.lineCap = "round";
-      for (let i = 0; i <= 8; i++) {
-        const t = -0.95 + (i / 8) * 1.9, hot = i >= 6;
-        vctx.strokeStyle = hot ? red : ink; vctx.lineWidth = i % 2 ? 1 : 1.6;
-        vctx.beginPath();
-        vctx.moveTo(px + Math.sin(t) * (R - (i % 2 ? 3 : 5)), py - Math.cos(t) * (R - (i % 2 ? 3 : 5)));
-        vctx.lineTo(px + Math.sin(t) * R, py - Math.cos(t) * R);
-        vctx.stroke();
-      }
-      const ang = lerp(-0.95, 0.95, needle);
-      vctx.strokeStyle = ink; vctx.lineWidth = 1.4;
-      vctx.beginPath(); vctx.moveTo(px, py); vctx.lineTo(px + Math.sin(ang) * (R - 2), py - Math.cos(ang) * (R - 2)); vctx.stroke();
-      vctx.fillStyle = ink; vctx.beginPath(); vctx.arc(px, py, 4, 0, 6.2832); vctx.fill();
-      vctx.font = "700 7px 'JetBrains Mono', monospace"; vctx.fillStyle = ink; vctx.fillText("VU", 4, 9);
-    }
-    sizeVU();
     const toggleMute = () => volIcon.click();
-    return { toggle, autoPlay, play, pause: pausePlayback, next: () => go(1), prev: () => go(-1), toggleMute, sizeVU, wakeVU, relabel, isCollapsed: () => collapsed };
+    return { toggle, autoPlay, toggles: () => toggles, play, pause: pausePlayback, next: () => go(1), prev: () => go(-1), toggleMute, relabel };
   })();
 
   /* ---------------------------------------------------------
-     Share button + toast, keyboard shortcuts
+     Toast + คัดลอก, คีย์ลัด
      --------------------------------------------------------- */
   let toastTimer;
   function toast(msg) {
@@ -1634,17 +1542,7 @@
     } catch { return false; }
   }
 
-  function setupShare() {
-    $("#shareBtn").addEventListener("click", async () => {
-      if (navigator.share) {
-        try { await navigator.share({ title: ownerName(), url: location.href }); return; }
-        catch (e) { if (e && e.name === "AbortError") return; /* otherwise fall back to copy */ }
-      }
-      toast((await copyText(location.href)) ? t("copied") : t("copyFail"));
-    });
-  }
-
-  // คีย์ลัดตัวอักษรเดียว (M / K / N / P / F) ปิดได้ด้วย shortcuts: false ใน config.js (WCAG 2.1.4)
+  // คีย์ลัดตัวอักษรเดียว (M / K / N / P / S) ปิดได้ด้วย shortcuts: false ใน config.js (WCAG 2.1.4)
   function setupShortcuts() {
     if (P.shortcuts === false) return;
     addEventListener("keydown", (e) => {
@@ -1652,13 +1550,17 @@
       const t = e.target;
       if (t && t.closest && t.closest("textarea, select, [contenteditable]:not([contenteditable=false])")) return;
       if (t && t.tagName === "INPUT" && t.type !== "range") return;
-      // เลย์เอาต์ภาษาไทย (และอื่นๆ) ให้ e.key เป็นอักษรที่ไม่ใช่ a-z → ถอยไปใช้ตำแหน่งปุ่มจริง (e.code = KeyF ฯลฯ) ให้คีย์ลัดใช้ได้โดยไม่ต้องสลับแป้น
+      // เลย์เอาต์ภาษาไทย (และอื่นๆ) ให้ e.key เป็นอักษรที่ไม่ใช่ a-z → ถอยไปใช้ตำแหน่งปุ่มจริง (e.code = KeyS ฯลฯ) ให้คีย์ลัดใช้ได้โดยไม่ต้องสลับแป้น
       const k = /^[a-z]$/i.test(e.key) ? e.key.toLowerCase() : /^\p{L}$/u.test(e.key) && /^Key[A-Z]$/.test(e.code || "") ? e.code.slice(3).toLowerCase() : "";
       if (k === "m") { e.preventDefault(); player.toggleMute(); }
       else if (k === "k") { e.preventDefault(); player.toggle(); }
       else if (k === "n") { e.preventDefault(); player.next(); }
       else if (k === "p") { e.preventDefault(); player.prev(); }
-      else if (k === "f") { e.preventDefault(); flip.toggle(); }
+      else if (k === "s") {
+        e.preventDefault();
+        if (!sheets.isOpen()) sheets.open("shareSheet", $("#actShare"));
+        else if (sheets.current().id === "shareSheet") sheets.close();
+      }
     });
   }
 
@@ -1679,7 +1581,7 @@
     const ID_RE = /^\d{5,25}$/, HASH_RE = /^(a_)?[0-9a-f]{32}$/, APP_RE = /^\d+$/, KEY_RE = /^[\w-]+$/, PATH_RE = /^[\w\-./%~+=&?:@]+$/;
 
     function avatarUrl(u) {
-      if (demo) return $("#avatar").src;
+      if (demo) return makeAvatar();
       const uid = String(u.id == null ? "" : u.id), av = String(u.avatar == null ? "" : u.avatar);
       if (ID_RE.test(uid) && HASH_RE.test(av)) return safeImg(`https://cdn.discordapp.com/avatars/${uid}/${av}.${av.startsWith("a_") ? "gif" : "png"}?size=128`);
       let idx = 0;
@@ -1753,7 +1655,7 @@
         box.append(b);
       }
       box.hidden = false;
-      // จุดสถานะบนบัตร: ซ่อนไว้จนกว่าจะมีข้อมูลจริง (ไม่โชว์ "online" ลอยๆ)
+      // จุดสถานะที่รูปโปรไฟล์: ซ่อนไว้จนกว่าจะมีข้อมูลจริง (ไม่โชว์ "online" ลอยๆ)
       const dot = $("#status");
       if (dot) {
         dot.dataset.state = status; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "Discord: " + t(status)); dot.hidden = false;
@@ -1833,103 +1735,74 @@
      --------------------------------------------------------- */
   const splash = $("#splash"), splashWrap = $("#splashWrap");
   let entered = false;
-  let tabsCtl = null;
 
-  // ระหว่างอยู่หน้า splash ทั้งหน้าที่เหลือ inert (คีย์บอร์ด/screen reader เข้าไม่ถึง) จนกว่าจะ enter()
-  // เบราว์เซอร์ที่ไม่รู้จัก inert (เช่น Safari < 15.5): ซ่อนด้วย visibility:hidden + aria-hidden แทน (โฟกัส/screen reader เข้าไม่ถึงเช่นกัน)
-  const HAS_INERT = "inert" in HTMLElement.prototype;
-  const behindSplash = () => [$("#stage"), $(".themes")].filter(Boolean);
-  const setInert = (on) => behindSplash().forEach((n) => {
-    if (on) n.setAttribute("inert", ""); else n.removeAttribute("inert");
-    if (HAS_INERT) return;
-    if (on) { n.setAttribute("aria-hidden", "true"); n.style.visibility = "hidden"; }
-    else { n.removeAttribute("aria-hidden"); n.style.visibility = ""; }
-  });
-
-  function startBio() {
-    const lines = bioLines();
-    if (lines.length) labelLoop($("#typed"), lines);          // ไม่มี bio = ไม่เริ่มตัวจับเวลาเลย
-  }
-
-  async function enter(auto) {                                 // auto = ข้าม splash ด้วย #enter (ไม่มีการแตะจริง)
+  async function enter(auto) {                                 // auto = ข้ามหน้าล็อกด้วย #enter (ไม่มีการแตะจริง)
     if (entered) return;
     entered = true;
-    setInert(false);
+    setInert([$("#app")], false);                              // ระหว่างอยู่หน้าล็อก ทั้งแอป inert จนกว่าจะแตะ
     splashWrap.classList.add("gone");
-    setTimeout(() => { splashWrap.hidden = true; }, 900);       // หลังเฟดจบ: display:none (หยุด animation วนของ splash)
+    setTimeout(() => { splashWrap.hidden = true; }, 900);       // หลังเฟดจบ: display:none
     document.body.classList.add("entered");
-    const focusStage = () => $("#stage").focus({ preventScroll: true });   // โฟกัสไม่หลุดหาย (ปุ่ม splash หายไปแล้ว) — Tab ถัดไปเริ่มจากต้นเนื้อหา
+    const focusStage = () => $("#stage").focus({ preventScroll: true });   // โฟกัสไม่หลุดหาย (ปุ่มหน้าล็อกหายไปแล้ว) — Tab ถัดไปเริ่มจากต้นเนื้อหา
     if (auto) beforePaint(focusStage); else focusStage();
     let playPromise = null;
     if (!(P.music && P.music.autoplay === false)) {
       // inside the click = allowed by autoplay policy (ทำทันที); #enter ไม่มี gesture → เตรียมเอนจินตอนว่างทีละขั้น แล้วค่อยขอเล่น (รอ gesture แรกเหมือนเดิม)
       const gesture = !auto || !navigator.userActivation || navigator.userActivation.isActive;
-      playPromise = gesture ? player.toggle() : new Promise((res) => idle(() => res(player.autoPlay()), 1500));
+      const since = player.toggles();
+      playPromise = gesture ? player.toggle() : new Promise((res) => idle(() => res(player.autoPlay(since)), 1500));
     }
-    setTimeout(() => badge.kick(110), 650);                    // the pass drops in and swings
-    setTimeout(startBio, 1100);
-    setTimeout(showViews, 700);
-    if (tabsCtl && tabsCtl.current().id === "panel-about") animateStats();
+    setTimeout(startBio, 900);
     presence && presence.start();
     prefetchQr();
     idle(() => { loadProjectStats(); loadGithubUser(); }, 1500);   // เครือข่าย GitHub ไม่ต้องแย่งเธรดหลักตอนเริ่ม — ผลไปเติมแถวสถิติ (ซ่อนอยู่จนกว่าจะมีข้อมูล) ตอนมาถึง
     await playPromise;
   }
 
-  let showViews = () => {};
-
-  /* ?og — the 1200x630 share image: badge + name on the desk, nothing else (see README) */
+  /* ?og — โปสเตอร์ 1200x630 สำหรับ og.png: วอลเปเปอร์ + โมโนแกรม + ชื่อ/@handle/role (ดู README) */
   const OG = new URLSearchParams(location.search).has("og");
   function setupOg() {
     document.body.classList.add("entered");
-    $("#typed").textContent = bioLines()[0] || "";
-    showViews();
-    $(".layout").append(el("div", { class: "og-side" },
-      el("p", { class: "og-handle mono", text: "@" + handleOf() }),
+    const card = $("#ogCard"), role = tx(P.role).trim();
+    card.hidden = false;
+    card.replaceChildren(
+      el("div", { class: "og-av" }, P.avatar ? el("img", { src: P.avatar, alt: "" }) : firstGrapheme(ownerName()).toUpperCase()),
       el("h2", { class: "og-name", text: ownerName() }),
-      el("p", { class: "og-role", text: tx(P.role) || "Developer" })));
+      el("p", { class: "og-sub", text: (role ? role + " · " : "") + "@" + handleOf() }));
   }
 
   function boot() {
     if (OG) root.classList.add("og");
     lang = pickLang();
     root.lang = lang;
+    document.addEventListener("touchstart", () => {}, { passive: true });   // iOS: ให้ :active (สถานะกด) ทำงานทันที
+    addEventListener("keydown", () => root.classList.add("kbd"), true);       // วงโฟกัสของหน้าล็อกแสดงเฉพาะตอนใช้คีย์บอร์ด
+    addEventListener("pointerdown", () => root.classList.remove("kbd"), true);
+    tabsCtl = setupTabs();
     applyI18n();
     renderContent();
-    renderBack();
+    renderShare();
     setupBackground();
-    setupThemePicker();
-    let fitQ = false;
-    const fitSoon = () => { if (!fitQ) { fitQ = true; beforePaint(() => { fitQ = false; fitName(); }); } };      // ฟอนต์ทยอยโหลดหลายก้อน → ปรับชื่อครั้งเดียวต่อเฟรม (ไม่บังคับเลย์เอาต์ซ้ำ)
-    fitSoon();                                            // ชื่อ: วัดในคิวก่อนวาดเฟรมแรก (ก่อนวัดแท็บ: อ่านก่อนเขียน) — ไม่บังคับเลย์เอาต์กลางสคริปต์
-    document.fonts && document.fonts.ready.then(fitSoon);
-    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", fitSoon);
-    tabsCtl = setupTabs();
+    setupAppearance();
+    setupNav();
     setupShare();
     setupShortcuts();
     $("#langBtn").addEventListener("click", () => { setLang(lang === "th" ? "en" : "th", true); toast(t("langSet")); });
     setupClock();
-    showViews = setupViews($("#views"));
     if (!OG) setupTitleAnimation();
 
     const saved = store.get("bio.theme");
     applyTheme(saved ? themeName(saved) : themeName(P.theme), false, true);
-
-    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { fitName(); player.sizeVU(); }, 120); });
     reducedListeners.push(() => { if (entered && !OG) startBio(); });   // สลับ reduced motion ระหว่างใช้งาน → เริ่มลูป bio ใหม่ในโหมดที่ถูกต้อง
 
     if (OG) return setupOg();
 
-    // splash
-    setInert(true);
-    const word = $("#splashTyped");
-    const line = t("splashLine");
-    if (reduced) word.textContent = line;
-    else setTimeout(() => typeOnce(word, line, 70), 350);
+    // หน้าล็อก: ทั้งแอปเป็น inert จนกว่าจะแตะ (คีย์บอร์ด/screen reader เข้าไม่ถึง)
+    setInert([$("#app")], true);
     splash.addEventListener("click", () => enter(false));   // ไม่ส่ง Event เป็น auto
     beforePaint(() => splash.focus({ preventScroll: true }));   // โฟกัสต้องรู้เลย์เอาต์ → รวมในคิวก่อนวาดเฟรมแรก
 
-    // Preview helpers: add #enter to the URL to skip the splash (handy while editing)
+    // Preview helpers: add #enter to the URL to skip the lock screen (handy while editing)
     if (location.hash === "#enter") enter(true);
   }
 

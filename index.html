@@ -1,11 +1,14 @@
 <!DOCTYPE html>
-<html lang="th" data-theme="orange">
+<html lang="th" data-theme="blue">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>kittiphon</title>
   <meta name="description" content="Personal bio page — links, about me, and good vibes.">
-  <meta name="theme-color" content="#161513">
+  <meta name="color-scheme" content="light dark">
+  <!-- สีแถบของเบราว์เซอร์ = สีพื้นหน้า (systemGroupedBackground); iOS 26 อ่านสีจาก background ของ html/body ด้วย — ดู style.css -->
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <!-- ตัวอย่างลิงก์ตอนแชร์ (Facebook / LINE / Discord / X): crawler ต้องใช้ URL เต็ม (absolute)
        หลังเผยแพร่แล้ว ให้แก้ og:image และ twitter:image ด้านล่างเป็น https://<user>.github.io/<repo>/og.png
        (ดูหัวข้อ "ตัวอย่างลิงก์ตอนแชร์" ใน README.md; รูป og.png สร้างจากหน้านี้เองด้วย ?og) -->
@@ -16,230 +19,225 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Backstage pass badge with the name kittiphon">
+  <meta property="og:image:alt" content="Profile card for kittiphon">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="kittiphon">
   <meta name="twitter:description" content="Personal bio page — links, about me, and good vibes.">
   <meta name="twitter:image" content="og.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='12' y='3' width='40' height='58' rx='5' fill='%23efe9dc'/%3E%3Crect x='25' y='8' width='14' height='4' rx='2' fill='%23161513'/%3E%3Crect x='12' y='17' width='40' height='11' fill='%23ff5a1f'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a84ff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <script>if (location.hash === "#enter") document.documentElement.classList.add("go");</script>   <!-- #enter ข้าม splash: ให้บัตรโผล่ทันที (ดู style.css .stage) -->
-  <noscript><style>.stage{visibility:visible!important}.reveal{opacity:1!important;transform:none!important}.splash-wrap,.player{display:none!important}</style></noscript>
+  <script>
+    /* ก่อนวาดเฟรมแรก: #enter ข้ามหน้าล็อก · ใช้สีเน้น/ภาษา/โหมดทึบที่ผู้ใช้เลือกไว้ (ไม่ให้กระพริบสีฟ้าแล้วค่อยเปลี่ยน) */
+    (function (d, h) {
+      try {
+        if (location.hash === "#enter") d.classList.add("go");
+        var m = { lime: "green", cobalt: "blue", violet: "purple", ocean: "teal", rose: "pink", emerald: "green", sunset: "orange" }, t = localStorage.getItem("bio.theme"), l = localStorage.getItem("bio.lang");
+        if (t) d.dataset.theme = m[t] || t;
+        if (l === "en" || l === "th") d.lang = l;
+        if (localStorage.getItem("bio.solid") === "1") d.setAttribute("data-solid", "");
+      } catch (e) { if (location.hash === "#enter") d.classList.add("go"); }
+    })(document.documentElement);
+  </script>
+  <noscript><style>.lock,.app{display:none!important}.nojs{display:block!important}</style></noscript>
 </head>
 <body>
 
-  <!-- ===== Tap to enter (ทั้งหน้าถูก inert จนกว่าจะกด — ดู enter() ใน script.js) ===== -->
-  <div class="splash-wrap" id="splashWrap" role="region" aria-label="ยินดีต้อนรับ" data-i18n-aria="welcome">
-    <button id="splash" class="splash" type="button">
-      <span class="sp-pass" aria-hidden="true">
-        <i class="sp-strap"></i>
-        <span class="sp-card">
-          <i class="sp-slot"></i>
-          <b class="sp-band">ALL ACCESS</b>
-          <i class="sp-photo"></i>
-          <i class="sp-line"></i><i class="sp-line short"></i>
-        </span>
+  <!-- ===== หน้าล็อก (ต้องมีการแตะ 1 ครั้งก่อน เพื่อให้เสียงเริ่มได้ — ทั้งแอปด้านหลังเป็น inert จนกว่าจะ enter() ใน script.js) ===== -->
+  <div class="lock" id="splashWrap" role="region" aria-label="ยินดีต้อนรับ" data-i18n-aria="welcome">
+    <div class="lock-wall" id="lockWall" aria-hidden="true"></div>
+    <button id="splash" class="lock-btn" type="button">
+      <span class="lock-top" aria-hidden="true">
+        <span class="lock-date" id="lockDate"></span>
+        <span class="lock-time" id="lockTime"></span>
       </span>
-      <span class="sr-only" data-i18n="splashLine">แตะเพื่อหยิบบัตรของคุณ</span>
-      <span class="splash-text" aria-hidden="true"><span id="splashTyped"></span><i class="caret"></i></span>
-      <small data-i18n="splashHint">♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด</small>
+      <span class="lock-bottom" aria-hidden="true">
+        <span class="lock-card">
+          <span class="lock-av" id="lockAv"></span>
+          <span class="lock-who"><b id="lockName"></b><span id="lockRole"></span></span>
+          <span class="lock-go" data-icon="chevron"></span>
+        </span>
+        <span class="lock-cta" id="lockCta"></span>
+        <small class="lock-hint" data-i18n="splashHint">♪ เปิดเสียงไว้เพื่อบรรยากาศที่ดีที่สุด</small>
+      </span>
+      <span class="sr-only" data-i18n="splashLine">แตะเพื่อเปิด</span>
     </button>
   </div>
 
-  <!-- ===== Desk (background) ===== -->
-  <div class="bg" aria-hidden="true">
-    <div class="bg-media" id="bgMedia"></div>
-    <div class="grain"></div>
-    <i class="reg r1"></i><i class="reg r2"></i><i class="reg r3"></i><i class="reg r4"></i>
-  </div>
+  <!-- ===== แอป ===== -->
+  <div class="app" id="app">
+    <i class="top-sentinel" id="topSentinel" aria-hidden="true"></i>
 
-  <!-- ===== Theme picker (ลำดับ DOM = ลำดับโฟกัส: share → toggle → swatches; ตำแหน่งบนจอจัดด้วย order) ===== -->
-  <aside class="themes reveal" style="--i:12" aria-label="Theme and share" data-i18n-aria="themeAside">
-    <button class="share-btn tip" id="shareBtn" type="button" aria-label="Share" data-tip="Share" data-i18n-aria="share" data-i18n-tip="share"><span class="ico" data-icon="share"></span></button>
-    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Change theme" data-i18n-aria="themeChange" aria-expanded="false" aria-controls="themeList"></button>
-    <div class="theme-list" id="themeList" role="radiogroup" aria-label="Theme" data-i18n-aria="theme"></div>
-    <!-- แท็บป้าย "TH | EN" สลับภาษา (ตัวอักษรบนป้ายเป็นรหัสภาษา จึงมี lang="en" ตายตัว; ชื่อที่เข้าถึงได้เปลี่ยนตามภาษา) -->
-    <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language"><span class="lg" aria-hidden="true" lang="en"><b class="lg-th">TH</b> <b class="lg-en">EN</b></span></button>
-  </aside>
-
-  <!-- ===== Main ===== -->
-  <main class="stage" id="stage" tabindex="-1">
-    <div class="layout">
-
-      <!-- Badge on a lanyard -->
-      <section class="badge-zone" aria-label="Profile" data-i18n-aria="profile">
-        <div class="hang" id="hang">
-          <div class="pendulum" id="pendulum">
-            <div class="strap" aria-hidden="true"><span class="strap-text" id="strapText"></span></div>
-            <div class="swing" id="swing">
-              <svg class="clip" viewBox="0 0 60 84" aria-hidden="true">
-                <rect x="21" y="0" width="18" height="30" rx="2" class="clip-metal"/>
-                <rect x="24" y="5" width="12" height="9" rx="2" class="clip-hole"/>
-                <path d="M30 28v22" class="clip-wire"/>
-                <rect x="14" y="44" width="32" height="26" rx="5" class="clip-metal"/>
-                <rect x="19" y="52" width="22" height="9" rx="3" class="clip-hole"/>
-                <path d="M16 47h28" class="clip-shine"/>
-              </svg>
-              <div class="flipper" id="flipper">
-              <article class="badge face front" id="badge">
-                <i class="slot" aria-hidden="true"></i>
-                <button class="flip-btn tip" id="flipFront" type="button" aria-label="Flip the badge to see the back" data-tip="Flip" data-i18n-aria="flipToBack" data-i18n-tip="flip"><span class="ico" data-icon="flip"></span></button>
-                <header class="band"><b id="badgeLabel">ALL ACCESS</b><span class="mono" id="bandYear">★</span></header>
-
-                <div class="b-main">
-                  <figure class="photo">
-                    <img id="avatar" alt="" width="140" height="170" decoding="async" draggable="false">
-                    <span class="status" id="status" hidden></span>
-                  </figure>
-                  <div class="b-side">
-                    <p class="idno tip" data-tip="User ID" data-i18n-tip="userId" lang="en"><span class="lbl">ID NO.</span><b class="mono" id="uid">001</b></p>
-                    <p class="entries tip" data-tip="Profile views" data-i18n-tip="views" lang="en"><span class="lbl">ENTRIES</span><b class="mono" id="views">0</b><span class="sr-only" data-i18n="viewsSr" data-i18n-lang> profile views</span></p>
-                    <div class="stamp" id="stamp" aria-hidden="true"><span id="stampText">STAFF</span></div>
-                  </div>
-                </div>
-
-                <h1 class="name">
-                  <span class="name-text" id="name"></span>
-                  <span class="verified tip" id="verified" data-tip="Verified" role="img" aria-label="Verified" data-i18n-tip="verified" data-i18n-aria="verified"><span class="ico" data-icon="verified"></span></span>
-                </h1>
-                <p class="handle mono" id="handle"></p>
-                <p class="role" id="role"></p>
-                <p class="bio" id="bio">
-                  <span id="typed" aria-hidden="true"></span>
-                  <span class="bio-sizer" id="bioSizer" aria-hidden="true"></span>
-                  <span class="sr-only" id="bioSr"></span>
-                </p>
-
-                <hr class="perf">
-
-                <ul class="meta">
-                  <li id="metaLoc" class="tip" data-tip="Location" data-i18n-tip="location"><span class="ico" data-icon="pin"></span><span></span></li>
-                  <li id="metaTime" class="tip" data-tip="Local time" data-i18n-tip="localTime"><span class="ico" data-icon="clock"></span><span class="sr-only" data-i18n="localTimeSr">Local time </span><span class="mono"></span></li>
-                  <li id="metaPro" hidden><span class="ico" data-icon="user"></span><span></span></li>
-                </ul>
-
-                <div class="codebox" aria-hidden="true">
-                  <svg id="barcode" viewBox="0 0 200 10" preserveAspectRatio="none"></svg>
-                  <span class="code-txt mono" id="codeTxt"></span>
-                </div>
-
-                <ul class="badges" id="badges"></ul>
-              </article>
-
-              <!-- ด้านหลังบัตร: QR ของหน้านี้ + "ส่งคืนที่ @handle" + ตัวอักษรเล็ก + ปุ่มบันทึกรายชื่อ (.vcf) — ซ่อน/inert จนกว่าจะพลิก -->
-              <article class="badge face back face-off" id="badgeBack" aria-label="Back of badge" data-i18n-aria="badgeBack" inert aria-hidden="true">
-                <i class="slot" aria-hidden="true"></i>
-                <button class="flip-btn tip" id="flipBack" type="button" aria-label="Flip the badge back to the front" data-tip="Flip" data-i18n-aria="flipToFront" data-i18n-tip="flip"><span class="ico" data-icon="flip"></span></button>
-                <div class="mag" aria-hidden="true"></div>
-                <p class="ret-lbl lbl" id="retLbl" data-i18n="ret">IF FOUND, PLEASE RETURN TO</p>
-                <p class="ret-name" id="retName"></p>
-                <div class="sig">
-                  <span class="sig-lbl lbl" data-i18n="sig">AUTHORIZED SIGNATURE</span>
-                  <span class="sig-pad" aria-hidden="true"><span class="sig-ink" id="sigInk"></span></span>
-                </div>
-                <div class="back-row">
-                  <figure class="qr-box">
-                    <svg id="qr" class="qr" role="img" aria-label="QR code" preserveAspectRatio="xMidYMid meet"></svg>
-                    <figcaption class="qr-cap mono" id="qrCap"></figcaption>
-                  </figure>
-                  <ol class="fine mono" id="fine"></ol>
-                </div>
-                <button class="save-btn" id="saveBtn" type="button"><span class="ico" data-icon="download"></span><span data-i18n="save">Save contact</span></button>
-              </article>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Board: status note + paper sheet -->
-      <div class="board">
-        <!-- Discord presence (Lanyard) -->
-        <aside class="presence reveal" id="presence" hidden style="--i:10" aria-label="Discord status" data-i18n-aria="discord"></aside>
-
-        <div class="sheet reveal" style="--i:5">
-          <i class="tape t1" aria-hidden="true"></i><i class="tape t2" aria-hidden="true"></i>
-
-          <div class="tabs" id="tabs" role="tablist" aria-label="Sections" data-i18n-aria="sections">
-            <i class="tab-ind" aria-hidden="true"><svg viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M1 6.5C14 2.5 22 8 38 5S64 3 78 6.2 93 4 99 5.5" vector-effect="non-scaling-stroke"/></svg></i>
-            <button id="tab-links" role="tab" type="button" aria-controls="panel-links" aria-selected="true" data-i18n="tabLinks">Links</button>
-            <button id="tab-projects" role="tab" type="button" aria-controls="panel-projects" aria-selected="false" tabindex="-1" data-i18n="tabProjects">Projects</button>
-            <button id="tab-about" role="tab" type="button" aria-controls="panel-about" aria-selected="false" tabindex="-1" data-i18n="tabAbout">About</button>
-          </div>
-
-          <div class="panels">
-            <section class="panel" id="panel-links" role="tabpanel" aria-labelledby="tab-links">
-              <ul class="socials" id="socials"></ul>
-              <div class="links" id="links"></div>
-            </section>
-
-            <section class="panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
-              <div class="projects" id="projects"></div>
-            </section>
-
-            <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
-              <p class="about-text" id="aboutText"></p>
-              <div class="stats" id="stats"></div>
-              <ul class="gh-row mono" id="ghRow" hidden aria-label="GitHub"></ul>
-              <div class="about-sec" id="skillsSec">
-                <h2 class="sec" data-i18n="skills">Skills</h2>
-                <ul class="chips" id="skills"></ul>
-              </div>
-              <div class="about-sec" id="factsSec">
-                <h2 class="sec" data-i18n="facts">Fun facts</h2>
-                <ul class="facts" id="facts"></ul>
-              </div>
-            </section>
-          </div>
-
-          <footer class="foot mono">© <span id="year"></span> <span id="footName"></span> · <span data-i18n="footLine">typed out by hand</span></footer>
-        </div>
-
-        <!-- ===== Music player: cassette (เดสก์ท็อป: sticky ใต้กระดาษ / มือถือ: แถบ fixed ล่างจอ) ===== -->
-        <div class="player" id="player" role="region" aria-label="Music player" data-i18n-aria="player">
-          <!-- จอเตี้ย (โทรศัพท์): เครื่องเล่นเริ่มแบบย่อเป็นปุ่มกลมรูปตลับเทป — แตะเพื่อขยายเป็นแถบ -->
-          <button class="pl-mini" id="plMini" type="button" aria-expanded="false" aria-controls="plBar"><svg class="mini-reels" viewBox="0 0 40 24" aria-hidden="true"><g class="mr"><circle cx="11" cy="12" r="8.5" class="reel-tape"/><circle cx="11" cy="12" r="4.4" class="reel-hub"/><path d="M11 8.4v1.8M11 13.8v1.8M7.4 12h1.8M12.8 12h1.8" class="reel-spoke"/></g><g class="mr"><circle cx="29" cy="12" r="8.5" class="reel-tape"/><circle cx="29" cy="12" r="4.4" class="reel-hub"/><path d="M29 8.4v1.8M29 13.8v1.8M25.4 12h1.8M30.8 12h1.8" class="reel-spoke"/></g></svg><span class="mini-state ico" id="miniState" aria-hidden="true"></span></button>
-          <div class="pl-bar" id="plBar">
-          <div class="cassette">
-            <div class="label">
-              <div class="track">
-                <b id="trackTitle"></b>
-                <span id="trackArtist" class="mono"></span>
-              </div>
-              <canvas id="vu" class="vu" width="60" height="34" aria-hidden="true"></canvas>
-            </div>
-            <div class="deck-window" aria-hidden="true">
-              <svg class="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" class="reel-tape"/><circle cx="12" cy="12" r="5.2" class="reel-hub"/><path d="M12 7.6v2.2M12 14.2v2.2M7.6 12h2.2M14.2 12h2.2" class="reel-spoke"/></svg>
-              <i class="tape-run"></i>
-              <svg class="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" class="reel-tape"/><circle cx="12" cy="12" r="5.2" class="reel-hub"/><path d="M12 7.6v2.2M12 14.2v2.2M7.6 12h2.2M14.2 12h2.2" class="reel-spoke"/></svg>
-            </div>
-          </div>
-          <div class="deck-keys">
-            <button class="tbtn" id="prevBtn" type="button" aria-label="Previous track" data-i18n-aria="prevTrack"><span class="ico" data-icon="prev"></span></button>
-            <button class="pbtn" id="playBtn" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
-            <button class="tbtn" id="nextBtn" type="button" aria-label="Next track" data-i18n-aria="nextTrack"><span class="ico" data-icon="next"></span></button>
-          </div>
-          <div class="vol tip" data-tip="Volume" data-i18n-tip="volume">
-            <button class="vbtn ico" id="volIcon" type="button" aria-label="Mute" data-icon="volume"></button>
-            <input id="vol" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume" data-i18n-aria="volume">
-          </div>
-          <button class="pl-collapse" id="plCollapse" type="button" aria-label="Collapse player" data-i18n-aria="collapse"><span class="ico" data-icon="down"></span></button>
+    <!-- แถบนำทางด้านบน: ภาษา (ซ้าย) · ชื่อเล็ก (กลาง ปรากฏเมื่อ Large Title เลื่อนใต้แถบ) · การแสดงผล (ขวา) -->
+    <header class="navbar" id="navbar">
+      <div class="nav-in">
+        <button class="lang-btn" id="langBtn" type="button"><span class="lg"><b class="lg-th" lang="th">ไทย</b> <b class="lg-en" lang="en">EN</b></span><span class="sr-only" id="langSr"></span></button>
+        <p class="nav-title" id="navTitle" aria-hidden="true"></p>
+        <div class="nav-right">
+          <button class="round-btn" id="themeToggle" type="button" aria-label="Appearance" data-i18n-aria="appearance" aria-expanded="false" aria-controls="appearance"><i class="dot" aria-hidden="true"></i></button>
+          <div class="popover glass" id="appearance" role="group" aria-label="Appearance" data-i18n-aria="appearance" hidden>
+            <p class="pop-h" data-i18n="accent">Accent colour</p>
+            <div class="swatches" id="themeList" role="radiogroup" aria-label="Accent colour" data-i18n-aria="accent"></div>
+            <label class="pop-row" for="solidSw"><span data-i18n="solid">Reduce transparency</span><input id="solidSw" class="sw" type="checkbox" switch></label>
           </div>
         </div>
       </div>
+    </header>
 
-    </div>
+    <main class="stage" id="stage" tabindex="-1">
+      <div class="shell">
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  </main>
+        <!-- คอลัมน์ซ้าย (≥ 900px: sidebar): โปรไฟล์ · แท็บ · เครื่องเล่น -->
+        <div class="side">
+          <section class="hero" aria-label="Profile" data-i18n-aria="profile">
+            <div class="avatar" id="avatarBox">
+              <span class="av-letter" id="avLetter" aria-hidden="true"></span>
+              <img id="avatar" alt="" width="104" height="104" decoding="async" draggable="false" hidden>
+              <span class="status" id="status" hidden></span>
+            </div>
+            <h1 class="name"><span id="name"></span><span class="verified" id="verified" role="img" aria-label="Verified" data-i18n-aria="verified" hidden><span class="ico" data-icon="verified"></span></span></h1>
+            <p class="role" id="role"></p>
+            <p class="bio" id="bio" hidden><span class="bio-vis" id="bioVis" aria-hidden="true"></span><span class="sr-only" id="bioSr"></span></p>
+            <div class="actions" id="actions"></div>
+          </section>
 
-  <noscript><p style="position:fixed;inset:auto 0 24px;text-align:center;color:#aaa;font:14px sans-serif">Please enable JavaScript to view this profile.</p></noscript>
+          <!-- แท็บ: มือถือ = แถบกระจกลอยด้านล่าง · ≥ 900px = รายการ sidebar -->
+          <div class="tabbar glass" id="tabs" role="tablist" aria-label="Sections" data-i18n-aria="sections" aria-orientation="horizontal">
+            <i class="tab-pill" aria-hidden="true"></i>
+            <button id="tab-links" class="tab" role="tab" type="button" aria-controls="panel-links" aria-selected="true"><span class="ico" data-icon="link"></span><span class="tab-lb" data-i18n="tabLinks">Links</span></button>
+            <button id="tab-projects" class="tab" role="tab" type="button" aria-controls="panel-projects" aria-selected="false" tabindex="-1"><span class="ico" data-icon="folder"></span><span class="tab-lb" data-i18n="tabProjects">Projects</span></button>
+            <button id="tab-about" class="tab" role="tab" type="button" aria-controls="panel-about" aria-selected="false" tabindex="-1"><span class="ico" data-icon="user"></span><span class="tab-lb" data-i18n="tabAbout">About</span></button>
+          </div>
+
+          <!-- มินิเพลเยอร์: แถบกระจกเหนือแท็บ — แตะเพื่อเปิด Now Playing -->
+          <div class="player glass" id="player" role="region" aria-label="Music player" data-i18n-aria="player">
+            <button class="pl-open" id="plOpen" type="button" aria-haspopup="dialog">
+              <span class="art" aria-hidden="true"><span class="eq"><i></i><i></i><i></i></span></span>
+              <span class="pl-txt"><b id="miniTitle"></b><small id="miniArtist"></small></span>
+            </button>
+            <button class="pl-btn" id="miniPlay" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
+            <button class="pl-btn" id="miniNext" type="button" aria-label="Next track" data-i18n-aria="nextTrack"><span class="ico" data-icon="next"></span></button>
+          </div>
+        </div>
+
+        <!-- คอลัมน์เนื้อหา -->
+        <div class="panels" id="panels">
+          <section class="panel" id="panel-links" role="tabpanel" aria-labelledby="tab-links">
+            <h2 class="page-title" data-i18n="tabLinks">Links</h2>
+            <section class="grp" id="socialSec"><h3 class="sec-h" data-i18n="social">Social</h3><ul class="list" id="socials"></ul></section>
+            <section class="grp" id="linksSec"><h3 class="sec-h" data-i18n="links">Links</h3><ul class="list" id="links"></ul></section>
+          </section>
+
+          <section class="panel" id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
+            <h2 class="page-title" data-i18n="tabProjects">Projects</h2>
+            <ul class="list" id="projects"></ul>
+          </section>
+
+          <section class="panel" id="panel-about" role="tabpanel" aria-labelledby="tab-about" hidden>
+            <h2 class="page-title" data-i18n="tabAbout">About</h2>
+            <div class="widgets" id="widgets">
+              <div class="widget w-np" id="npWidget">
+                <span class="art" aria-hidden="true"><span class="eq"><i></i><i></i><i></i></span></span>
+                <button class="w-open" id="wOpen" type="button" aria-haspopup="dialog"><small data-i18n="nowPlaying">Now playing</small><b id="wTitle"></b><span id="wArtist"></span></button>
+                <button class="w-play" id="wPlay" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
+              </div>
+              <div class="widget w-stats" id="statsW" hidden><div class="stats" id="stats"></div></div>
+              <section class="widget presence" id="presence" hidden aria-label="Discord status" data-i18n-aria="discord"></section>
+            </div>
+            <section class="grp" id="textSec"><p class="card pad about-text" id="aboutText"></p></section>
+            <section class="grp" id="badgeSec"><h3 class="sec-h" data-i18n="highlights">Highlights</h3><ul class="chips" id="badges"></ul></section>
+            <section class="grp" id="infoSec"><h3 class="sec-h" data-i18n="info">Info</h3><ul class="list" id="info">
+              <li class="row" id="metaLoc"><span class="ico" data-icon="pin"></span><span class="row-t" data-i18n="location">Location</span><span class="row-v"></span></li>
+              <li class="row" id="metaTime"><span class="ico" data-icon="clock"></span><span class="row-t" data-i18n="localTime">Local time</span><span class="row-v"></span></li>
+              <li class="row" id="metaPro" hidden><span class="ico" data-icon="user"></span><span class="row-t" data-i18n="pronouns">Pronouns</span><span class="row-v"></span></li>
+            </ul></section>
+            <section class="grp" id="ghSec" hidden><h3 class="sec-h">GitHub</h3><ul class="list gh-list" id="ghRow"></ul></section>
+            <section class="grp" id="skillsSec"><h3 class="sec-h" data-i18n="skills">Skills</h3><ul class="chips plain" id="skills"></ul></section>
+            <section class="grp" id="factsSec"><h3 class="sec-h" data-i18n="facts">Fun facts</h3><ul class="list" id="facts"></ul></section>
+          </section>
+
+          <footer class="foot">© <span id="year"></span> <span id="footName"></span></footer>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== Sheets (modal: ทั้งแอปด้านหลัง inert) ===== -->
+  <div class="sheet-layer" id="sheetLayer" hidden>
+    <div class="sheet-dim" id="sheetDim"></div>
+
+    <section class="sheet" id="shareSheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle" hidden>
+      <div class="sheet-top">
+        <i class="grabber" aria-hidden="true"></i>
+        <header class="sheet-head">
+          <button class="round-btn sheet-close" type="button" data-close aria-label="Close" data-i18n-aria="close"><span class="ico" data-icon="xmark"></span></button>
+          <h2 class="sheet-title" id="shareTitle" data-i18n="shareTitle">Share contact</h2>
+          <i class="sheet-head-sp" aria-hidden="true"></i>
+        </header>
+      </div>
+      <div class="sheet-body">
+        <div class="share-id"><span class="share-av" id="shareAv" aria-hidden="true"></span><b id="shareName"></b><span id="shareHandle"></span></div>
+        <figure class="qr-box">
+          <svg id="qr" class="qr" role="img" aria-label="QR code" preserveAspectRatio="xMidYMid meet"></svg>
+          <figcaption class="qr-cap" id="qrCap"></figcaption>
+        </figure>
+        <ul class="list share-list up-list" id="shareList">
+          <li><button class="row act-row" id="shareNative" type="button"><span class="tile t-blue"><span class="ico" data-icon="share"></span></span><span class="row-t" data-i18n="shareLink">Share link…</span></button></li>
+          <li><button class="row act-row" id="copyBtn" type="button"><span class="tile t-gray"><span class="ico" data-icon="copy"></span></span><span class="row-t" data-i18n="copyLink">Copy link</span></button></li>
+          <li><button class="row act-row" id="saveBtn" type="button"><span class="tile t-green"><span class="ico" data-icon="saveContact"></span></span><span class="row-t" data-i18n="save">Save contact</span></button></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="sheet" id="npSheet" role="dialog" aria-modal="true" aria-labelledby="npTitle" hidden>
+      <div class="sheet-top">
+        <i class="grabber" aria-hidden="true"></i>
+        <header class="sheet-head">
+          <button class="round-btn sheet-close" type="button" data-close aria-label="Close" data-i18n-aria="close"><span class="ico" data-icon="xmark"></span></button>
+          <h2 class="sheet-title" id="npTitle" data-i18n="nowPlaying">Now playing</h2>
+          <i class="sheet-head-sp" aria-hidden="true"></i>
+        </header>
+      </div>
+      <div class="sheet-body np-body">
+        <div class="np-art art" aria-hidden="true"><span class="eq"><i></i><i></i><i></i><i></i></span></div>
+        <div class="np-meta"><b id="trackTitle"></b><span id="trackArtist"></span></div>
+        <div class="np-ctl">
+          <button class="np-btn" id="prevBtn" type="button" aria-label="Previous track" data-i18n-aria="prevTrack"><span class="ico" data-icon="prev"></span></button>
+          <button class="np-btn np-main" id="playBtn" type="button" aria-label="Play"><span class="ico" data-icon="play"></span></button>
+          <button class="np-btn" id="nextBtn" type="button" aria-label="Next track" data-i18n-aria="nextTrack"><span class="ico" data-icon="next"></span></button>
+        </div>
+        <div class="vol">
+          <button class="vbtn" id="volIcon" type="button" aria-label="Mute"><span class="ico" data-icon="volume"></span></button>
+          <input id="vol" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Volume" data-i18n-aria="volume">
+        </div>
+        <section class="grp" id="upNextSec"><h3 class="sec-h" data-i18n="upNext">Up next</h3><ul class="list up-list" id="upNext"></ul></section>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- โปสเตอร์ 1200×630 สำหรับ og.png (?og) -->
+  <div class="og-card" id="ogCard" hidden></div>
+
+  <!-- ไม่มี JavaScript: การ์ดสั้นๆ แบบตายตัว (ข้อมูลทั้งหมดอื่นอ่านจาก config.js ซึ่งต้องใช้ JS) — แก้ชื่อ/ลิงก์ตรงนี้ให้ตรงกับของคุณ -->
+  <noscript>
+    <main class="nojs">
+      <div class="nojs-card">
+        <div class="nojs-av" aria-hidden="true">K</div>
+        <h1>kittiphon</h1>
+        <p>@kittiphon</p>
+        <p class="nojs-note">Please enable JavaScript to see the full profile.</p>
+        <p><a href="https://github.com/kittiphonauto0401-byte">GitHub</a> · <a href="mailto:you@example.com">Email</a></p>
+      </div>
+    </main>
+  </noscript>
 
   <script src="icons.js" defer></script>
   <script src="config.js" defer></script>
-  <!-- vendor/qrcode-generator.js โหลดตอนจำเป็น (ตอนว่างหลังเข้าหน้า / ตอนพลิกบัตรครั้งแรก) — ดู loadQrLib() ใน script.js -->
+  <!-- vendor/qrcode-generator.js โหลดตอนจำเป็น (ตอนว่างหลังเข้าหน้า / ตอนเปิด sheet แชร์ครั้งแรก) — ดู loadQrLib() ใน script.js -->
   <script src="script.js" defer></script>
 </body>
 </html>
