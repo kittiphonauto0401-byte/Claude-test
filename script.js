@@ -1661,6 +1661,14 @@
       const app = String(a.application_id == null ? "" : a.application_id);
       return APP_RE.test(app) && KEY_RE.test(li) ? safeImg(`https://cdn.discordapp.com/app-assets/${app}/${li}.png`) : "";
     }
+    // รูปจากภายนอกโหลดไม่ได้ (ตัวบล็อกโฆษณา/เครือข่าย/CDN) → ห้ามเห็นไอคอนรูปเสีย: เรียก onFail ครั้งเดียว
+    // (เช็ก complete+naturalWidth===0 ด้วย เผื่อพังไปก่อนผูก listener)
+    const onImgFail = (img, onFail) => {
+      let done = false;
+      const fail = () => { if (!done) { done = true; onFail(); } };
+      img.addEventListener("error", fail, { once: true });
+      if (img.getAttribute("src") && img.complete && img.naturalWidth === 0) fail();
+    };
     const clock = (ms) => {
       const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
       return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0");
@@ -1668,7 +1676,7 @@
     const validSpotify = (sp) => !!(sp && sp.timestamps && Number.isFinite(sp.timestamps.start) && Number.isFinite(sp.timestamps.end) && sp.timestamps.end > sp.timestamps.start);
     const block = (label, title, l1, l2, art, bar) => {
       const img = el("img", { class: "pr-art", alt: "", loading: "lazy" });
-      if (art) { img.src = art; img.addEventListener("error", () => img.removeAttribute("src")); }
+      if (art) { img.src = art; onImgFail(img, () => { img.removeAttribute("src"); img.hidden = true; }); }
       return el("div", { class: "pr-act" }, img,
         el("div", { class: "pr-txt" },
           el("small", { text: label }),
@@ -1688,10 +1696,14 @@
       const statusText = custom ? ((custom.emoji && !custom.emoji.id ? custom.emoji.name + " " : "") + (custom.state || "")).trim() : t(status);
       const dotAttrs = { class: "status", role: "img", "aria-label": "Discord: " + t(status), "data-state": status };
 
+      const who = u.global_name || u.display_name || u.username || "Discord";
+      const avImg = el("img", { src: avatarUrl(u), alt: "" });
+      // รูปโปรไฟล์พัง → ป้ายกระดาษเรียบๆ + ตัวอักษรแรกของชื่อ (กล่องขนาดเดิม ไม่ให้เลย์เอาต์ขยับ); ชื่อยังอยู่เป็นข้อความ
+      onImgFail(avImg, () => avImg.replaceWith(el("span", { class: "pr-ph", "aria-hidden": "true", text: (Array.from(who.trim())[0] || "?").toUpperCase() })));
       box.replaceChildren(
         el("div", { class: "pr-head" },
-          el("div", { class: "pr-av" }, el("img", { src: avatarUrl(u), alt: "" }), el("span", dotAttrs)),
-          el("div", { class: "pr-who" }, el("b", { text: u.global_name || u.display_name || u.username || "Discord" }), el("span", { text: statusText })),
+          el("div", { class: "pr-av" }, avImg, el("span", dotAttrs)),
+          el("div", { class: "pr-who" }, el("b", { text: who }), el("span", { text: statusText })),
           el("span", { class: "pr-logo", role: "img", "aria-label": "Discord" }, brandIcon((BRANDS.discord || {}).d || ""))));
 
       if (d.listening_to_spotify && validSpotify(d.spotify)) {
